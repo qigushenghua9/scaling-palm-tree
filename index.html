@@ -1,0 +1,3311 @@
+<html lang="zh-CN"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多用户博客系统</title>
+    <!-- Tailwind CSS v3 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- 统一的 Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1e40af',
+                        secondary: '#3b82f6',
+                        accent: '#f97316',
+                        dark: '#0f172a',
+                        light: '#f8fafc'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .transition-all {
+                transition-property: all;
+                transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+                transition-duration: 300ms;
+            }
+            .shadow-hover {
+                @apply transition-all hover:shadow-lg hover:-translate-y-1;
+            }
+            .btn-primary {
+                @apply bg-primary text-white px-4 py-2 rounded-md hover:bg-opacity-90 transition-all;
+            }
+            .btn-secondary {
+                @apply bg-secondary text-white px-4 py-2 rounded-md hover:bg-opacity-90 transition-all;
+            }
+            .btn-accent {
+                @apply bg-accent text-white px-4 py-2 rounded-md hover:bg-opacity-90 transition-all;
+            }
+            .btn-outline {
+                @apply border border-primary text-primary px-4 py-2 rounded-md hover:bg-primary hover:text-white transition-all;
+            }
+            .card {
+                @apply bg-white rounded-lg shadow-md p-6 transition-all;
+            }
+            .input-field {
+                @apply w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent;
+            }
+            .textarea-field {
+                @apply w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent resize-none;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+    <!-- 导航栏 -->
+    <nav id="navbar" class="bg-white shadow-md fixed w-full z-10">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-4">
+                <a href="#" class="flex items-center space-x-2" id="home-link">
+                    <img src="https://p11-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/ea8976db87954b8f843d655c4abf4abb~tplv-a9rns2rl98-image.image?lk3s=8e244e95&amp;rcl=202605051333475087270C6D54BF71E72F&amp;rrcfp=f06b921b&amp;x-expires=1780551299&amp;x-signature=7Xbc%2FpReSvMs8TUrKkK0yOsgl%2BA%3D" alt="Logo" class="h-8 w-8">
+                    <span class="text-xl font-bold text-primary">BlogHub</span>
+                </a>
+                <div class="hidden md:flex space-x-6 ml-10">
+                    <a href="#" class="text-gray-700 hover:text-primary transition-all" id="home-nav-link">首页</a>
+                    <a href="#" class="text-gray-700 hover:text-primary transition-all" id="categories-nav-link">分类</a>
+                    <a href="#" class="text-gray-700 hover:text-primary transition-all" id="about-nav-link">关于我们</a>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <div class="relative hidden md:block">
+                    <input type="text" placeholder="搜索文章..." class="pl-10 pr-4 py-2 rounded-full border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                    <i class="fa fa-search absolute left-3 top-3 text-gray-400"></i>
+                </div>
+                <div id="auth-buttons" class="flex items-center space-x-2">
+                    <button class="btn-outline" id="login-btn">登录</button>
+                    <button class="btn-primary" id="register-btn">注册</button>
+                </div>
+                <div id="user-menu" class="hidden relative">
+                    <button class="flex items-center space-x-2 focus:outline-none" id="user-menu-button">
+                        <img src="https://p26-doubao-search-sign.byteimg.com/labis/6adf990cfcf53e31791c5bee0efaa2a9~tplv-be4g95zd3a-image.jpeg?lk3s=feb11e32&amp;x-expires=1793511259&amp;x-signature=qptSzz0VKwnN2vCHHIKBkN9780M%3D" alt="User" class="h-8 w-8 rounded-full object-cover">
+                        <span class="text-gray-700" id="user-name">zhangsan</span>
+                        <i class="fa fa-caret-down text-gray-500"></i>
+                    </button>
+                    <div class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-10 hidden" id="user-dropdown">
+                        <a href="#" class="block px-4 py-2 text-gray-700 hover:bg-gray-100" id="profile-link">个人资料</a>
+                        <a href="#" class="block px-4 py-2 text-gray-700 hover:bg-gray-100" id="my-posts-link">我的文章</a>
+                        <a href="#" class="block px-4 py-2 text-gray-700 hover:bg-gray-100" id="admin-panel-link">管理面板</a>
+                        <a href="#" class="block px-4 py-2 text-gray-700 hover:bg-gray-100" id="logout-link">退出登录</a>
+                    </div>
+                </div>
+                <button class="md:hidden focus:outline-none" id="mobile-menu-button">
+                    <i class="fa fa-bars text-gray-700 text-xl"></i>
+                </button>
+            </div>
+        </div>
+        <!-- 移动端菜单 -->
+        <div class="md:hidden hidden bg-white shadow-inner" id="mobile-menu">
+            <div class="container mx-auto px-4 py-2 space-y-2">
+                <a href="#" class="block py-2 text-gray-700 hover:text-primary" id="mobile-home-link">首页</a>
+                <a href="#" class="block py-2 text-gray-700 hover:text-primary" id="mobile-categories-link">分类</a>
+                <a href="#" class="block py-2 text-gray-700 hover:text-primary" id="mobile-about-link">关于我们</a>
+                <div class="relative mt-2">
+                    <input type="text" placeholder="搜索文章..." class="w-full pl-10 pr-4 py-2 rounded-full border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                    <i class="fa fa-search absolute left-3 top-3 text-gray-400"></i>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要内容区域 -->
+    <main class="flex-grow container mx-auto px-4 pt-24 pb-12">
+        <!-- 页面内容将通过JavaScript动态加载 -->
+        <div id="page-content">
+            <!-- 首页内容 -->
+            <div id="home-page" class="block">
+                <!-- 英雄区域 -->
+                <div class="relative h-96 rounded-xl overflow-hidden mb-12">
+                    <img src="https://p26-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/917cddd1263d4222bd130561b5c5457d~tplv-a9rns2rl98-image.image?lk3s=8e244e95&amp;rcl=202605051333475087270C6D54BF71E72F&amp;rrcfp=f06b921b&amp;x-expires=1780551307&amp;x-signature=sPq4nlkk5xl9y%2BT1BJIaUYTFawA%3D" alt="Hero" class="w-full h-full object-cover">
+                    <div class="absolute inset-0 bg-gradient-to-r from-primary/80 to-transparent flex items-center">
+                        <div class="ml-12 max-w-lg text-white">
+                            <h1 class="text-4xl font-bold mb-4">欢迎来到 BlogHub</h1>
+                            <p class="text-lg mb-6">分享你的想法，探索他人的创意，一起构建知识的社区。</p>
+                            <div class="flex space-x-4">
+                                <button class="btn-accent" id="hero-write-btn">开始写作</button>
+                                <button class="bg-white text-primary px-4 py-2 rounded-md hover:bg-opacity-90 transition-all" id="hero-explore-btn">探索文章</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 分类导航 -->
+                <div class="mb-12">
+                    <h2 class="text-2xl font-bold mb-6">文章分类</h2>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div class="card shadow-hover bg-blue-50 border-t-4 border-blue-500">
+                            <i class="fa fa-laptop text-3xl text-blue-500 mb-3"></i>
+                            <h3 class="text-lg font-semibold mb-2">科技</h3>
+                            <p class="text-gray-600 text-sm">探索最新科技趋势和创新</p>
+                        </div>
+                        <div class="card shadow-hover bg-green-50 border-t-4 border-green-500">
+                            <i class="fa fa-leaf text-3xl text-green-500 mb-3"></i>
+                            <h3 class="text-lg font-semibold mb-2">生活</h3>
+                            <p class="text-gray-600 text-sm">分享生活技巧和经验</p>
+                        </div>
+                        <div class="card shadow-hover bg-purple-50 border-t-4 border-purple-500">
+                            <i class="fa fa-book text-3xl text-purple-500 mb-3"></i>
+                            <h3 class="text-lg font-semibold mb-2">文化</h3>
+                            <p class="text-gray-600 text-sm">探讨文化现象和艺术创作</p>
+                        </div>
+                        <div class="card shadow-hover bg-orange-50 border-t-4 border-orange-500">
+                            <i class="fa fa-briefcase text-3xl text-orange-500 mb-3"></i>
+                            <h3 class="text-lg font-semibold mb-2">职场</h3>
+                            <p class="text-gray-600 text-sm">职业发展和职场经验分享</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 热门文章 -->
+                <div class="mb-12">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-2xl font-bold">热门文章</h2>
+                        <a href="#" class="text-primary hover:underline flex items-center" id="view-all-posts-link">
+                            查看全部 <i class="fa fa-arrow-right ml-2"></i>
+                        </a>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="featured-posts">
+                        <!-- 文章卡片将通过JavaScript动态加载 -->
+                    </div>
+                </div>
+
+                <!-- 最新文章 -->
+                <div>
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-2xl font-bold">最新文章</h2>
+                        <a href="#" class="text-primary hover:underline flex items-center" id="view-latest-posts-link">
+                            查看全部 <i class="fa fa-arrow-right ml-2"></i>
+                        </a>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="latest-posts">
+                        <!-- 文章卡片将通过JavaScript动态加载 -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 登录页面 -->
+            <div id="login-page" class="hidden">
+                <div class="max-w-md mx-auto mt-12">
+                    <div class="card">
+                        <div class="text-center mb-6">
+                            <img src="https://p11-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/ea8976db87954b8f843d655c4abf4abb~tplv-a9rns2rl98-image.image?lk3s=8e244e95&amp;rcl=202605051333475087270C6D54BF71E72F&amp;rrcfp=f06b921b&amp;x-expires=1780551299&amp;x-signature=7Xbc%2FpReSvMs8TUrKkK0yOsgl%2BA%3D" alt="Logo" class="h-16 w-16 mx-auto mb-4">
+                            <h2 class="text-2xl font-bold text-gray-800">登录</h2>
+                            <p class="text-gray-600">登录你的账户继续使用</p>
+                        </div>
+                        <form id="login-form" class="space-y-4">
+                            <div>
+                                <label for="login-email" class="block text-gray-700 mb-2">电子邮箱</label>
+                                <input type="email" id="login-email" class="input-field" placeholder="请输入你的电子邮箱" required="">
+                            </div>
+                            <div>
+                                <label for="login-password" class="block text-gray-700 mb-2">密码</label>
+                                <input type="password" id="login-password" class="input-field" placeholder="请输入你的密码" required="">
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center">
+                                    <input type="checkbox" id="remember-me" class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded">
+                                    <label for="remember-me" class="ml-2 block text-gray-700">记住我</label>
+                                </div>
+                                <a href="#" class="text-primary hover:underline text-sm">忘记密码？</a>
+                            </div>
+                            <button type="submit" class="btn-primary w-full">登录</button>
+                        </form>
+                        <div class="mt-6 text-center">
+                            <p class="text-gray-600">还没有账户？ <a href="#" class="text-primary hover:underline" id="switch-to-register">立即注册</a></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 注册页面 -->
+            <div id="register-page" class="hidden">
+                <div class="max-w-md mx-auto mt-12">
+                    <div class="card">
+                        <div class="text-center mb-6">
+                            <img src="https://p11-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/ea8976db87954b8f843d655c4abf4abb~tplv-a9rns2rl98-image.image?lk3s=8e244e95&amp;rcl=202605051333475087270C6D54BF71E72F&amp;rrcfp=f06b921b&amp;x-expires=1780551299&amp;x-signature=7Xbc%2FpReSvMs8TUrKkK0yOsgl%2BA%3D" alt="Logo" class="h-16 w-16 mx-auto mb-4">
+                            <h2 class="text-2xl font-bold text-gray-800">注册</h2>
+                            <p class="text-gray-600">创建新账户加入我们的社区</p>
+                        </div>
+                        <form id="register-form" class="space-y-4">
+                            <div>
+                                <label for="register-username" class="block text-gray-700 mb-2">用户名</label>
+                                <input type="text" id="register-username" class="input-field" placeholder="请输入用户名" required="">
+                            </div>
+                            <div>
+                                <label for="register-email" class="block text-gray-700 mb-2">电子邮箱</label>
+                                <input type="email" id="register-email" class="input-field" placeholder="请输入你的电子邮箱" required="">
+                            </div>
+                            <div>
+                                <label for="register-password" class="block text-gray-700 mb-2">密码</label>
+                                <input type="password" id="register-password" class="input-field" placeholder="请输入密码" required="">
+                            </div>
+                            <div>
+                                <label for="register-confirm-password" class="block text-gray-700 mb-2">确认密码</label>
+                                <input type="password" id="register-confirm-password" class="input-field" placeholder="请再次输入密码" required="">
+                            </div>
+                            <div class="flex items-center">
+                                <input type="checkbox" id="agree-terms" class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded" required="">
+                                <label for="agree-terms" class="ml-2 block text-gray-700 text-sm">我同意 <a href="#" class="text-primary hover:underline">服务条款</a> 和 <a href="#" class="text-primary hover:underline">隐私政策</a></label>
+                            </div>
+                            <button type="submit" class="btn-primary w-full">注册</button>
+                        </form>
+                        <div class="mt-6 text-center">
+                            <p class="text-gray-600">已有账户？ <a href="#" class="text-primary hover:underline" id="switch-to-login">立即登录</a></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 文章详情页面 -->
+            <div id="post-detail-page" class="hidden">
+                <div class="max-w-4xl mx-auto">
+                    <div class="card mb-8">
+                        <div class="mb-6">
+                            <span class="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full mb-4" id="post-category">科技</span>
+                            <h1 class="text-3xl font-bold mb-4" id="post-title">文章标题</h1>
+                            <div class="flex items-center mb-4">
+                                <img src="https://p26-doubao-search-sign.byteimg.com/labis/6adf990cfcf53e31791c5bee0efaa2a9~tplv-be4g95zd3a-image.jpeg?lk3s=feb11e32&amp;x-expires=1793511259&amp;x-signature=qptSzz0VKwnN2vCHHIKBkN9780M%3D" alt="Author" class="h-10 w-10 rounded-full object-cover mr-3">
+                                <div>
+                                    <p class="font-medium" id="post-author">作者名称</p>
+                                    <p class="text-gray-500 text-sm" id="post-date">2023年6月15日</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center text-gray-500 text-sm mb-6">
+                                <span class="flex items-center mr-4"><i class="fa fa-eye mr-1"></i> <span id="post-views">1,234</span> 阅读</span>
+                                <span class="flex items-center mr-4"><i class="fa fa-comment mr-1"></i> <span id="post-comments">45</span> 评论</span>
+                                <span class="flex items-center"><i class="fa fa-heart mr-1"></i> <span id="post-likes">128</span> 点赞</span>
+                            </div>
+                        </div>
+                        <div class="prose max-w-none" id="post-content">
+                            <!-- 文章内容将通过JavaScript动态加载 -->
+                        </div>
+                        <div class="mt-8 flex items-center justify-between">
+                            <div class="flex items-center space-x-4">
+                                <button class="flex items-center space-x-2 text-gray-600 hover:text-primary transition-all" id="like-post-btn">
+                                    <i class="fa fa-heart-o text-xl"></i>
+                                    <span>点赞</span>
+                                </button>
+                                <button class="flex items-center space-x-2 text-gray-600 hover:text-primary transition-all" id="share-post-btn">
+                                    <i class="fa fa-share-alt text-xl"></i>
+                                    <span>分享</span>
+                                </button>
+                                <button class="flex items-center space-x-2 text-gray-600 hover:text-primary transition-all" id="bookmark-post-btn">
+                                    <i class="fa fa-bookmark-o text-xl"></i>
+                                    <span>收藏</span>
+                                </button>
+                            </div>
+                            <div>
+                                <button class="btn-outline" id="edit-post-btn">编辑文章</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 评论区 -->
+                    <div class="card">
+                        <h3 class="text-xl font-bold mb-6">评论 (<span id="comments-count">45</span>)</h3>
+                        <div class="mb-8">
+                            <textarea id="comment-input" class="textarea-field h-24 mb-4" placeholder="写下你的评论..."></textarea>
+                            <button class="btn-primary" id="submit-comment-btn">发表评论</button>
+                        </div>
+                        <div id="comments-list" class="space-y-6">
+                            <!-- 评论将通过JavaScript动态加载 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 写文章页面 -->
+            <div id="write-post-page" class="hidden">
+                <div class="max-w-4xl mx-auto">
+                    <div class="card">
+                        <h2 class="text-2xl font-bold mb-6">创建新文章</h2>
+                        <form id="post-form" class="space-y-6">
+                            <div>
+                                <label for="post-title-input" class="block text-gray-700 mb-2">标题</label>
+                                <input type="text" id="post-title-input" class="input-field" placeholder="输入文章标题" required="">
+                            </div>
+                            <div>
+                                <label for="post-category-select" class="block text-gray-700 mb-2">分类</label>
+                                <select id="post-category-select" class="input-field" required="">
+                                    <option value="">选择分类</option>
+                                    <option value="tech">科技</option>
+                                    <option value="life">生活</option>
+                                    <option value="culture">文化</option>
+                                    <option value="career">职场</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="post-tags-input" class="block text-gray-700 mb-2">标签</label>
+                                <input type="text" id="post-tags-input" class="input-field" placeholder="输入标签，用逗号分隔">
+                            </div>
+                            <div>
+                                <label for="post-content-editor" class="block text-gray-700 mb-2">内容</label>
+                                <div class="border border-gray-300 rounded-md overflow-hidden">
+                                    <div class="bg-gray-100 border-b border-gray-300 p-2 flex flex-wrap gap-2">
+                                        <button type="button" class="px-2 py-1 bg-white border border-gray-300 rounded hover:bg-gray-50" data-command="bold"><i class="fa fa-bold"></i></button>
+                                        <button type="button" class="px-2 py-1 bg-white border border-gray-300 rounded hover:bg-gray-50" data-command="italic"><i class="fa fa-italic"></i></button>
+                                        <button type="button" class="px-2 py-1 bg-white border border-gray-300 rounded hover:bg-gray-50" data-command="underline"><i class="fa fa-underline"></i></button>
+                                        <button type="button" class="px-2 py-1 bg-white border border-gray-300 rounded hover:bg-gray-50" data-command="strikeThrough"><i class="fa fa-strikethrough"></i></button>
+                                        <span class="border-r border-gray-300 h-6 mx-1"></span>
+                                        <button type="button" class="px-2 py-1 bg-white border border-gray-300 rounded hover:bg-gray-50" data-command="h1"><i class="fa fa-header"></i> 1</button>
+                                        <button type="button" class="px-2 py-1 bg-white border border-gray-300 rounded hover:bg-gray-50" data-command="h2"><i class="fa fa-header"></i> 2</button>
+                                        <button type="button" class="px-2 py-1 bg-white border border-gray-300 rounded hover:bg-gray-50" data-command="h3"><i class="fa fa-header"></i> 3</button>
+                                        <span class="border-r border-gray-300 h-6 mx-1"></span>
+                                        <button type="button" class="px-2 py-1 bg-white border border-gray-300 rounded hover:bg-gray-50" data-command="justifyLeft"><i class="fa fa-align-left"></i></button>
+                                        <button type="button" class="px-2 py-1 bg-white border border-gray-300 rounded hover:bg-gray-50" data-command="justifyCenter"><i class="fa fa-align-center"></i></button>
+                                        <button type="button" class="px-2 py-1 bg-white border border-gray-300 rounded hover:bg-gray-50" data-command="justifyRight"><i class="fa fa-align-right"></i></button>
+                                        <span class="border-r border-gray-300 h-6 mx-1"></span>
+                                        <button type="button" class="px-2 py-1 bg-white border border-gray-300 rounded hover:bg-gray-50" data-command="insertUnorderedList"><i class="fa fa-list-ul"></i></button>
+                                        <button type="button" class="px-2 py-1 bg-white border border-gray-300 rounded hover:bg-gray-50" data-command="insertOrderedList"><i class="fa fa-list-ol"></i></button>
+                                        <span class="border-r border-gray-300 h-6 mx-1"></span>
+                                        <button type="button" class="px-2 py-1 bg-white border border-gray-300 rounded hover:bg-gray-50" data-command="createLink"><i class="fa fa-link"></i></button>
+                                        <button type="button" class="px-2 py-1 bg-white border border-gray-300 rounded hover:bg-gray-50" data-command="insertImage"><i class="fa fa-image"></i></button>
+                                        <button type="button" class="px-2 py-1 bg-white border border-gray-300 rounded hover:bg-gray-50" data-command="insertCode"><i class="fa fa-code"></i></button>
+                                        <span class="border-r border-gray-300 h-6 mx-1"></span>
+                                        <button type="button" class="px-2 py-1 bg-white border border-gray-300 rounded hover:bg-gray-50" data-command="undo"><i class="fa fa-undo"></i></button>
+                                        <button type="button" class="px-2 py-1 bg-white border border-gray-300 rounded hover:bg-gray-50" data-command="redo"><i class="fa fa-repeat"></i></button>
+                                    </div>
+                                    <div id="post-content-editor" class="p-4 min-h-[400px] focus:outline-none" contenteditable="true"></div>
+                                </div>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <div class="flex items-center">
+                                    <input type="checkbox" id="publish-immediately" class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded">
+                                    <label for="publish-immediately" class="ml-2 block text-gray-700">立即发布</label>
+                                </div>
+                                <div class="space-x-3">
+                                    <button type="button" class="btn-outline" id="save-draft-btn">保存草稿</button>
+                                    <button type="submit" class="btn-primary">发布文章</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 个人资料页面 -->
+            <div id="profile-page" class="hidden">
+                <div class="max-w-4xl mx-auto">
+                    <div class="card mb-8">
+                        <div class="flex flex-col md:flex-row md:items-center md:space-x-6">
+                            <div class="flex-shrink-0 mb-6 md:mb-0">
+                                <img src="https://p26-doubao-search-sign.byteimg.com/labis/6adf990cfcf53e31791c5bee0efaa2a9~tplv-be4g95zd3a-image.jpeg?lk3s=feb11e32&amp;x-expires=1793511259&amp;x-signature=qptSzz0VKwnN2vCHHIKBkN9780M%3D" alt="Profile" class="h-32 w-32 rounded-full object-cover border-4 border-white shadow-md" id="profile-avatar">
+                                <button class="btn-outline w-full mt-3" id="change-avatar-btn">更换头像</button>
+                            </div>
+                            <div class="flex-grow">
+                                <h2 class="text-2xl font-bold mb-2" id="profile-name">用户名</h2>
+                                <p class="text-gray-600 mb-4" id="profile-email">user@example.com</p>
+                                <p class="text-gray-700 mb-6" id="profile-bio">这是个人简介，描述用户的基本信息和兴趣爱好等。</p>
+                                <div class="flex flex-wrap gap-4 mb-6">
+                                    <div class="bg-gray-100 rounded-lg px-4 py-2 text-center">
+                                        <p class="text-xl font-bold" id="profile-posts-count">12</p>
+                                        <p class="text-gray-600">文章</p>
+                                    </div>
+                                    <div class="bg-gray-100 rounded-lg px-4 py-2 text-center">
+                                        <p class="text-xl font-bold" id="profile-followers-count">128</p>
+                                        <p class="text-gray-600">关注者</p>
+                                    </div>
+                                    <div class="bg-gray-100 rounded-lg px-4 py-2 text-center">
+                                        <p class="text-xl font-bold" id="profile-following-count">56</p>
+                                        <p class="text-gray-600">关注中</p>
+                                    </div>
+                                </div>
+                                <button class="btn-primary" id="edit-profile-btn">编辑资料</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 用户文章列表 -->
+                    <div>
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-2xl font-bold">我的文章</h2>
+                            <button class="btn-primary" id="profile-write-btn">写新文章</button>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="profile-posts">
+                            <!-- 用户文章将通过JavaScript动态加载 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 管理员面板页面 -->
+            <div id="admin-panel-page" class="hidden">
+                <div class="flex h-screen">
+                    <!-- 侧边栏 -->
+                    <div class="w-64 bg-primary text-white hidden md:block">
+                        <div class="p-4 flex items-center space-x-2 border-b border-primary-700">
+                            <i class="fa fa-tachometer text-2xl"></i>
+                            <h2 class="text-xl font-bold">管理面板</h2>
+                        </div>
+                        <nav class="mt-6">
+                            <a href="#" class="flex items-center space-x-3 px-6 py-3 bg-primary-700" id="admin-dashboard-link">
+                                <i class="fa fa-home text-xl"></i>
+                                <span>仪表盘</span>
+                            </a>
+                            <a href="#" class="flex items-center space-x-3 px-6 py-3 hover:bg-primary-700 transition-all" id="admin-users-link">
+                                <i class="fa fa-users text-xl"></i>
+                                <span>用户管理</span>
+                            </a>
+                            <a href="#" class="flex items-center space-x-3 px-6 py-3 hover:bg-primary-700 transition-all" id="admin-posts-link">
+                                <i class="fa fa-file-text text-xl"></i>
+                                <span>内容管理</span>
+                            </a>
+                            <a href="#" class="flex items-center space-x-3 px-6 py-3 hover:bg-primary-700 transition-all" id="admin-comments-link">
+                                <i class="fa fa-comments text-xl"></i>
+                                <span>评论管理</span>
+                            </a>
+                            <a href="#" class="flex items-center space-x-3 px-6 py-3 hover:bg-primary-700 transition-all" id="admin-settings-link">
+                                <i class="fa fa-cog text-xl"></i>
+                                <span>系统设置</span>
+                            </a>
+                        </nav>
+                    </div>
+
+                    <!-- 主内容区 -->
+                    <div class="flex-grow overflow-y-auto bg-gray-50">
+                        <!-- 顶部导航 -->
+                        <div class="bg-white shadow-sm p-4 flex justify-between items-center">
+                            <button class="md:hidden text-gray-700 focus:outline-none" id="admin-mobile-menu-btn">
+                                <i class="fa fa-bars text-xl"></i>
+                            </button>
+                            <div class="flex items-center space-x-4">
+                                <div class="relative">
+                                    <input type="text" placeholder="搜索..." class="pl-10 pr-4 py-2 rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                                    <i class="fa fa-search absolute left-3 top-3 text-gray-400"></i>
+                                </div>
+                                <div class="relative">
+                                    <button class="relative text-gray-700 focus:outline-none" id="admin-notifications-btn">
+                                        <i class="fa fa-bell text-xl"></i>
+                                        <span class="absolute top-0 right-0 h-2 w-2 bg-red-500 rounded-full"></span>
+                                    </button>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <img src="https://p26-doubao-search-sign.byteimg.com/labis/6adf990cfcf53e31791c5bee0efaa2a9~tplv-be4g95zd3a-image.jpeg?lk3s=feb11e32&amp;x-expires=1793511259&amp;x-signature=qptSzz0VKwnN2vCHHIKBkN9780M%3D" alt="Admin" class="h-8 w-8 rounded-full object-cover">
+                                    <span class="text-gray-700 font-medium">管理员</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 管理员内容 -->
+                        <div class="p-6">
+                            <!-- 仪表盘 -->
+                            <div id="admin-dashboard" class="block">
+                                <h1 class="text-2xl font-bold mb-6">仪表盘</h1>
+                                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                                    <div class="card bg-blue-50">
+                                        <div class="flex items-center justify-between">
+                                            <div>
+                                                <p class="text-gray-600 mb-1">总用户数</p>
+                                                <p class="text-3xl font-bold text-gray-800">1,248</p>
+                                            </div>
+                                            <div class="bg-blue-100 p-3 rounded-full">
+                                                <i class="fa fa-users text-blue-500 text-xl"></i>
+                                            </div>
+                                        </div>
+                                        <div class="mt-4 flex items-center text-sm">
+                                            <span class="text-green-500 flex items-center"><i class="fa fa-arrow-up mr-1"></i> 12%</span>
+                                            <span class="text-gray-500 ml-2">较上月</span>
+                                        </div>
+                                    </div>
+                                    <div class="card bg-green-50">
+                                        <div class="flex items-center justify-between">
+                                            <div>
+                                                <p class="text-gray-600 mb-1">文章总数</p>
+                                                <p class="text-3xl font-bold text-gray-800">3,562</p>
+                                            </div>
+                                            <div class="bg-green-100 p-3 rounded-full">
+                                                <i class="fa fa-file-text text-green-500 text-xl"></i>
+                                            </div>
+                                        </div>
+                                        <div class="mt-4 flex items-center text-sm">
+                                            <span class="text-green-500 flex items-center"><i class="fa fa-arrow-up mr-1"></i> 8%</span>
+                                            <span class="text-gray-500 ml-2">较上月</span>
+                                        </div>
+                                    </div>
+                                    <div class="card bg-purple-50">
+                                        <div class="flex items-center justify-between">
+                                            <div>
+                                                <p class="text-gray-600 mb-1">评论总数</p>
+                                                <p class="text-3xl font-bold text-gray-800">12,845</p>
+                                            </div>
+                                            <div class="bg-purple-100 p-3 rounded-full">
+                                                <i class="fa fa-comments text-purple-500 text-xl"></i>
+                                            </div>
+                                        </div>
+                                        <div class="mt-4 flex items-center text-sm">
+                                            <span class="text-green-500 flex items-center"><i class="fa fa-arrow-up mr-1"></i> 15%</span>
+                                            <span class="text-gray-500 ml-2">较上月</span>
+                                        </div>
+                                    </div>
+                                    <div class="card bg-orange-50">
+                                        <div class="flex items-center justify-between">
+                                            <div>
+                                                <p class="text-gray-600 mb-1">待审核内容</p>
+                                                <p class="text-3xl font-bold text-gray-800">24</p>
+                                            </div>
+                                            <div class="bg-orange-100 p-3 rounded-full">
+                                                <i class="fa fa-clock-o text-orange-500 text-xl"></i>
+                                            </div>
+                                        </div>
+                                        <div class="mt-4 flex items-center text-sm">
+                                            <span class="text-red-500 flex items-center"><i class="fa fa-arrow-up mr-1"></i> 5%</span>
+                                            <span class="text-gray-500 ml-2">较昨日</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                    <div class="card">
+                                        <h3 class="text-lg font-semibold mb-4">最近活动</h3>
+                                        <div class="space-y-4">
+                                            <div class="flex items-start space-x-4">
+                                                <div class="bg-blue-100 p-2 rounded-full">
+                                                    <i class="fa fa-user-plus text-blue-500"></i>
+                                                </div>
+                                                <div>
+                                                    <p class="text-gray-800">新用户注册</p>
+                                                    <p class="text-gray-600 text-sm">张三 刚刚注册了账户</p>
+                                                    <p class="text-gray-500 text-xs">2分钟前</p>
+                                                </div>
+                                            </div>
+                                            <div class="flex items-start space-x-4">
+                                                <div class="bg-green-100 p-2 rounded-full">
+                                                    <i class="fa fa-file-text text-green-500"></i>
+                                                </div>
+                                                <div>
+                                                    <p class="text-gray-800">新文章发布</p>
+                                                    <p class="text-gray-600 text-sm">李四 发布了新文章《前端开发最佳实践》</p>
+                                                    <p class="text-gray-500 text-xs">15分钟前</p>
+                                                </div>
+                                            </div>
+                                            <div class="flex items-start space-x-4">
+                                                <div class="bg-purple-100 p-2 rounded-full">
+                                                    <i class="fa fa-comment text-purple-500"></i>
+                                                </div>
+                                                <div>
+                                                    <p class="text-gray-800">新评论</p>
+                                                    <p class="text-gray-600 text-sm">王五 评论了文章《JavaScript高级技巧》</p>
+                                                    <p class="text-gray-500 text-xs">30分钟前</p>
+                                                </div>
+                                            </div>
+                                            <div class="flex items-start space-x-4">
+                                                <div class="bg-orange-100 p-2 rounded-full">
+                                                    <i class="fa fa-exclamation-triangle text-orange-500"></i>
+                                                </div>
+                                                <div>
+                                                    <p class="text-gray-800">内容审核</p>
+                                                    <p class="text-gray-600 text-sm">有3篇文章等待审核</p>
+                                                    <p class="text-gray-500 text-xs">1小时前</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="card">
+                                        <h3 class="text-lg font-semibold mb-4">用户增长趋势</h3>
+                                        <canvas id="user-growth-chart" height="250"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 用户管理 -->
+                            <div id="admin-users" class="hidden">
+                                <div class="flex justify-between items-center mb-6">
+                                    <h1 class="text-2xl font-bold">用户管理</h1>
+                                    <button class="btn-primary" id="add-user-btn">添加用户</button>
+                                </div>
+                                <div class="card">
+                                    <div class="flex flex-wrap gap-4 mb-6">
+                                        <div class="flex-grow">
+                                            <input type="text" placeholder="搜索用户..." class="input-field">
+                                        </div>
+                                        <div>
+                                            <select class="input-field">
+                                                <option value="">所有角色</option>
+                                                <option value="admin">管理员</option>
+                                                <option value="user">普通用户</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <select class="input-field">
+                                                <option value="">所有状态</option>
+                                                <option value="active">活跃</option>
+                                                <option value="banned">禁用</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="overflow-x-auto">
+                                        <table class="min-w-full divide-y divide-gray-200">
+                                            <thead class="bg-gray-50">
+                                                <tr>
+                                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">用户</th>
+                                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">角色</th>
+                                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">注册日期</th>
+                                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">状态</th>
+                                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="bg-white divide-y divide-gray-200" id="users-table-body">
+                                                <!-- 用户数据将通过JavaScript动态加载 -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="mt-6 flex justify-between items-center">
+                                        <p class="text-gray-600">显示 1 - 10 共 1,248 条</p>
+                                        <div class="flex space-x-2">
+                                            <button class="px-3 py-1 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">上一页</button>
+                                            <button class="px-3 py-1 bg-primary text-white rounded-md">1</button>
+                                            <button class="px-3 py-1 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">2</button>
+                                            <button class="px-3 py-1 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">3</button>
+                                            <button class="px-3 py-1 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">...</button>
+                                            <button class="px-3 py-1 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">125</button>
+                                            <button class="px-3 py-1 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">下一页</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 内容管理 -->
+                            <div id="admin-posts" class="hidden">
+                                <div class="flex justify-between items-center mb-6">
+                                    <h1 class="text-2xl font-bold">内容管理</h1>
+                                    <div class="space-x-3">
+                                        <button class="btn-outline" id="export-posts-btn">导出</button>
+                                        <button class="btn-primary" id="add-post-btn">添加文章</button>
+                                    </div>
+                                </div>
+                                <div class="card">
+                                    <div class="flex flex-wrap gap-4 mb-6">
+                                        <div class="flex-grow">
+                                            <input type="text" placeholder="搜索文章..." class="input-field" id="posts-search-input">
+                                        </div>
+                                        <div>
+                                            <select class="input-field" id="posts-category-filter">
+                                                <option value="">所有分类</option>
+                                                <option value="tech">科技</option>
+                                                <option value="life">生活</option>
+                                                <option value="culture">文化</option>
+                                                <option value="career">职场</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <select class="input-field" id="posts-status-filter">
+                                                <option value="">所有状态</option>
+                                                <option value="published">已发布</option>
+                                                <option value="draft">草稿</option>
+                                                <option value="pending">待审核</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <button class="btn-secondary" id="posts-filter-btn">筛选</button>
+                                        </div>
+                                    </div>
+                                    <div class="overflow-x-auto">
+                                        <table class="min-w-full divide-y divide-gray-200">
+                                            <thead class="bg-gray-50">
+                                                <tr>
+                                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                        <input type="checkbox" class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded" id="select-all-posts">
+                                                    </th>
+                                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">标题</th>
+                                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">作者</th>
+                                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">分类</th>
+                                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">发布日期</th>
+                                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">状态</th>
+                                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="bg-white divide-y divide-gray-200" id="posts-table-body">
+                                                <!-- 文章数据将通过JavaScript动态加载 -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="mt-6 flex justify-between items-center">
+                                        <div class="flex items-center space-x-4">
+                                            <p class="text-gray-600" id="posts-pagination-info">显示 1 - 10 共 3,562 条</p>
+                                            <div class="flex space-x-2">
+                                                <button class="btn-outline" id="bulk-delete-posts-btn" disabled="">批量删除</button>
+                                                <button class="btn-outline" id="bulk-publish-posts-btn" disabled="">批量发布</button>
+                                                <button class="btn-outline" id="bulk-draft-posts-btn" disabled="">批量存为草稿</button>
+                                            </div>
+                                        </div>
+                                        <div class="flex space-x-2" id="posts-pagination">
+                                            <button class="px-3 py-1 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50" id="posts-prev-page">上一页</button>
+                                            <button class="px-3 py-1 bg-primary text-white rounded-md" id="posts-page-1">1</button>
+                                            <button class="px-3 py-1 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50" id="posts-page-2">2</button>
+                                            <button class="px-3 py-1 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50" id="posts-page-3">3</button>
+                                            <button class="px-3 py-1 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">...</button>
+                                            <button class="px-3 py-1 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50" id="posts-last-page">357</button>
+                                            <button class="px-3 py-1 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50" id="posts-next-page">下一页</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 评论管理 -->
+                            <div id="admin-comments" class="hidden">
+                                <div class="flex justify-between items-center mb-6">
+                                    <h1 class="text-2xl font-bold">评论管理</h1>
+                                    <div class="space-x-3">
+                                        <button class="btn-outline" id="export-comments-btn">导出</button>
+                                        <button class="btn-primary" id="approve-all-comments-btn">全部批准</button>
+                                    </div>
+                                </div>
+                                <div class="card">
+                                    <div class="flex flex-wrap gap-4 mb-6">
+                                        <div class="flex-grow">
+                                            <input type="text" placeholder="搜索评论..." class="input-field" id="comments-search-input">
+                                        </div>
+                                        <div>
+                                            <select class="input-field" id="comments-status-filter">
+                                                <option value="">所有状态</option>
+                                                <option value="approved">已批准</option>
+                                                <option value="pending">待审核</option>
+                                                <option value="spam">垃圾评论</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <button class="btn-secondary" id="comments-filter-btn">筛选</button>
+                                        </div>
+                                    </div>
+                                    <div class="overflow-x-auto">
+                                        <table class="min-w-full divide-y divide-gray-200">
+                                            <thead class="bg-gray-50">
+                                                <tr>
+                                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                                        <input type="checkbox" class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded" id="select-all-comments">
+                                                    </th>
+                                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">内容</th>
+                                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">作者</th>
+                                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">文章</th>
+                                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">日期</th>
+                                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">状态</th>
+                                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="bg-white divide-y divide-gray-200" id="comments-table-body">
+                                                <!-- 评论数据将通过JavaScript动态加载 -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="mt-6 flex justify-between items-center">
+                                        <div class="flex items-center space-x-4">
+                                            <p class="text-gray-600" id="comments-pagination-info">显示 1 - 10 共 12,845 条</p>
+                                            <div class="flex space-x-2">
+                                                <button class="btn-outline" id="bulk-delete-comments-btn" disabled="">批量删除</button>
+                                                <button class="btn-outline" id="bulk-approve-comments-btn" disabled="">批量批准</button>
+                                                <button class="btn-outline" id="bulk-mark-spam-btn" disabled="">标记为垃圾评论</button>
+                                            </div>
+                                        </div>
+                                        <div class="flex space-x-2" id="comments-pagination">
+                                            <button class="px-3 py-1 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50" id="comments-prev-page">上一页</button>
+                                            <button class="px-3 py-1 bg-primary text-white rounded-md" id="comments-page-1">1</button>
+                                            <button class="px-3 py-1 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50" id="comments-page-2">2</button>
+                                            <button class="px-3 py-1 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50" id="comments-page-3">3</button>
+                                            <button class="px-3 py-1 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">...</button>
+                                            <button class="px-3 py-1 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50" id="comments-last-page">1285</button>
+                                            <button class="px-3 py-1 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50" id="comments-next-page">下一页</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 系统设置 -->
+                            <div id="admin-settings" class="hidden">
+                                <div class="flex justify-between items-center mb-6">
+                                    <h1 class="text-2xl font-bold">系统设置</h1>
+                                    <button class="btn-primary" id="save-settings-btn">保存设置</button>
+                                </div>
+                                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                                    <div class="lg:col-span-2">
+                                        <div class="card mb-6">
+                                            <h2 class="text-xl font-semibold mb-4">基本设置</h2>
+                                            <form id="settings-form" class="space-y-4">
+                                                <div>
+                                                    <label for="site-name" class="block text-gray-700 mb-2">网站名称</label>
+                                                    <input type="text" id="site-name" class="input-field" value="BlogHub" required="">
+                                                </div>
+                                                <div>
+                                                    <label for="site-description" class="block text-gray-700 mb-2">网站描述</label>
+                                                    <textarea id="site-description" class="textarea-field h-24">分享你的想法，探索他人的创意，一起构建知识的社区。</textarea>
+                                                </div>
+                                                <div>
+                                                    <label for="site-logo" class="block text-gray-700 mb-2">网站Logo</label>
+                                                    <div class="flex items-center space-x-4">
+                                                        <img src="https://p11-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/ea8976db87954b8f843d655c4abf4abb~tplv-a9rns2rl98-image.image?lk3s=8e244e95&amp;rcl=202605051333475087270C6D54BF71E72F&amp;rrcfp=f06b921b&amp;x-expires=1780551299&amp;x-signature=7Xbc%2FpReSvMs8TUrKkK0yOsgl%2BA%3D" alt="Logo" class="h-12 w-12">
+                                                        <input type="text" id="site-logo" class="input-field" value="https://p11-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/ea8976db87954b8f843d655c4abf4abb~tplv-a9rns2rl98-image.image?lk3s=8e244e95&amp;rcl=202605051333475087270C6D54BF71E72F&amp;rrcfp=f06b921b&amp;x-expires=1780551299&amp;x-signature=7Xbc%2FpReSvMs8TUrKkK0yOsgl%2BA%3D">
+                                                    </div>
+                                                </div>
+                                                <div>
+                                                    <label for="site-favicon" class="block text-gray-700 mb-2">网站图标</label>
+                                                    <input type="text" id="site-favicon" class="input-field" value="https://p11-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/ea8976db87954b8f843d655c4abf4abb~tplv-a9rns2rl98-image.image?lk3s=8e244e95&amp;rcl=202605051333475087270C6D54BF71E72F&amp;rrcfp=f06b921b&amp;x-expires=1780551299&amp;x-signature=7Xbc%2FpReSvMs8TUrKkK0yOsgl%2BA%3D">
+                                                </div>
+                                            </form>
+                                        </div>
+                                        <div class="card mb-6">
+                                            <h2 class="text-xl font-semibold mb-4">内容设置</h2>
+                                            <div class="space-y-4">
+                                                <div class="flex items-center justify-between">
+                                                    <label for="comments-moderation" class="text-gray-700">评论审核</label>
+                                                    <div class="relative inline-block w-12 align-middle select-none">
+                                                        <input type="checkbox" id="comments-moderation" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer checked:right-0 checked:border-primary transition-all duration-200 ease-in-out" checked="">
+                                                        <label for="comments-moderation" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
+                                                    </div>
+                                                </div>
+                                                <div class="flex items-center justify-between">
+                                                    <label for="allow-anonymous-comments" class="text-gray-700">允许匿名评论</label>
+                                                    <div class="relative inline-block w-12 align-middle select-none">
+                                                        <input type="checkbox" id="allow-anonymous-comments" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer checked:right-0 checked:border-primary transition-all duration-200 ease-in-out">
+                                                        <label for="allow-anonymous-comments" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
+                                                    </div>
+                                                </div>
+                                                <div class="flex items-center justify-between">
+                                                    <label for="enable-rich-editor" class="text-gray-700">启用富文本编辑器</label>
+                                                    <div class="relative inline-block w-12 align-middle select-none">
+                                                        <input type="checkbox" id="enable-rich-editor" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer checked:right-0 checked:border-primary transition-all duration-200 ease-in-out" checked="">
+                                                        <label for="enable-rich-editor" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
+                                                    </div>
+                                                </div>
+                                                <div>
+                                                    <label for="posts-per-page" class="block text-gray-700 mb-2">每页文章数量</label>
+                                                    <input type="number" id="posts-per-page" class="input-field" value="10" min="1" max="50">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="card mb-6">
+                                            <h2 class="text-xl font-semibold mb-4">系统信息</h2>
+                                            <div class="space-y-3 text-sm">
+                                                <div class="flex justify-between">
+                                                    <span class="text-gray-600">系统版本</span>
+                                                    <span class="font-medium">v1.0.0</span>
+                                                </div>
+                                                <div class="flex justify-between">
+                                                    <span class="text-gray-600">最后更新</span>
+                                                    <span class="font-medium">2023-06-15</span>
+                                                </div>
+                                                <div class="flex justify-between">
+                                                    <span class="text-gray-600">总用户数</span>
+                                                    <span class="font-medium" id="stats-users">1,248</span>
+                                                </div>
+                                                <div class="flex justify-between">
+                                                    <span class="text-gray-600">总文章数</span>
+                                                    <span class="font-medium" id="stats-posts">3,562</span>
+                                                </div>
+                                                <div class="flex justify-between">
+                                                    <span class="text-gray-600">总评论数</span>
+                                                    <span class="font-medium" id="stats-comments">12,845</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="card">
+                                            <h2 class="text-xl font-semibold mb-4">维护操作</h2>
+                                            <div class="space-y-3">
+                                                <button class="btn-outline w-full flex items-center justify-center space-x-2" id="clear-cache-btn">
+                                                    <i class="fa fa-trash"></i>
+                                                    <span>清除缓存</span>
+                                                </button>
+                                                <button class="btn-outline w-full flex items-center justify-center space-x-2" id="backup-data-btn">
+                                                    <i class="fa fa-download"></i>
+                                                    <span>备份数据</span>
+                                                </button>
+                                                <button class="btn-outline w-full flex items-center justify-center space-x-2" id="optimize-database-btn">
+                                                    <i class="fa fa-database"></i>
+                                                    <span>优化数据库</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-dark text-white py-12">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div>
+                    <div class="flex items-center space-x-2 mb-6">
+                        <img src="https://p11-flow-imagex-sign.byteimg.com/tos-cn-i-a9rns2rl98/rc/pc/super_tool/ea8976db87954b8f843d655c4abf4abb~tplv-a9rns2rl98-image.image?lk3s=8e244e95&amp;rcl=202605051333475087270C6D54BF71E72F&amp;rrcfp=f06b921b&amp;x-expires=1780551299&amp;x-signature=7Xbc%2FpReSvMs8TUrKkK0yOsgl%2BA%3D" alt="Logo" class="h-8 w-8">
+                        <span class="text-xl font-bold">BlogHub</span>
+                    </div>
+                    <p class="text-gray-400 mb-6">分享你的想法，探索他人的创意，一起构建知识的社区。</p>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-gray-400 hover:text-white transition-all"><i class="fa fa-facebook"></i></a>
+                        <a href="#" class="text-gray-400 hover:text-white transition-all"><i class="fa fa-twitter"></i></a>
+                        <a href="#" class="text-gray-400 hover:text-white transition-all"><i class="fa fa-instagram"></i></a>
+                        <a href="#" class="text-gray-400 hover:text-white transition-all"><i class="fa fa-linkedin"></i></a>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="text-lg font-semibold mb-6">快速链接</h3>
+                    <ul class="space-y-3">
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-all">首页</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-all">热门文章</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-all">最新文章</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-all">关于我们</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-all">联系我们</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="text-lg font-semibold mb-6">文章分类</h3>
+                    <ul class="space-y-3">
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-all">科技</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-all">生活</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-all">文化</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-all">职场</a></li>
+                        <li><a href="#" class="text-gray-400 hover:text-white transition-all">更多分类</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="text-lg font-semibold mb-6">订阅更新</h3>
+                    <p class="text-gray-400 mb-4">订阅我们的新闻通讯，获取最新文章和更新。</p>
+                    <form class="space-y-3">
+                        <div>
+                            <input type="email" placeholder="你的电子邮箱" class="input-field bg-gray-700 border-gray-600 text-white placeholder-gray-400">
+                        </div>
+                        <button type="submit" class="btn-accent w-full">订阅</button>
+                    </form>
+                </div>
+            </div>
+            <div class="border-t border-gray-700 mt-12 pt-8 flex flex-col md:flex-row justify-between items-center">
+                <p class="text-gray-400 mb-4 md:mb-0">© 2023 BlogHub. 保留所有权利。</p>
+                <div class="flex space-x-6">
+                    <a href="#" class="text-gray-400 hover:text-white transition-all">隐私政策</a>
+                    <a href="#" class="text-gray-400 hover:text-white transition-all">服务条款</a>
+                    <a href="#" class="text-gray-400 hover:text-white transition-all">Cookie政策</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 模态框 -->
+    <div id="modal-container" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
+            <div class="p-6" id="modal-content">
+                <!-- 模态框内容将通过JavaScript动态加载 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <!-- 应用脚本 -->
+    <script>
+        // 数据存储
+        const AppData = {
+            users: [
+                {
+                    id: '1',
+                    username: 'admin',
+                    email: 'admin@example.com',
+                    password: btoa('admin123'),
+                    role: 'admin',
+                    avatar: 'https://p26-doubao-search-sign.byteimg.com/labis/6adf990cfcf53e31791c5bee0efaa2a9~tplv-be4g95zd3a-image.jpeg?lk3s=feb11e32&x-expires=1793511259&x-signature=qptSzz0VKwnN2vCHHIKBkN9780M%3D',
+                    bio: '系统管理员',
+                    createdAt: new Date('2023-01-01'),
+                    lastLogin: new Date(),
+                    status: 'active'
+                },
+                {
+                    id: '2',
+                    username: 'user1',
+                    email: 'user1@example.com',
+                    password: btoa('user123'),
+                    role: 'user',
+                    avatar: 'https://p11-doubao-search-sign.byteimg.com/labis/d7fc2f4470fc43309a4a8ecbe178c751~tplv-be4g95zd3a-image.jpeg?lk3s=feb11e32&x-expires=1793511259&x-signature=k9M6dZ71DdqODtcFdH2XmxukYcg%3D',
+                    bio: '热爱技术的开发者',
+                    createdAt: new Date('2023-02-15'),
+                    lastLogin: new Date('2023-06-10'),
+                    status: 'active'
+                },
+                {
+                    id: '3',
+                    username: 'user2',
+                    email: 'user2@example.com',
+                    password: btoa('user123'),
+                    role: 'user',
+                    avatar: 'https://p11-doubao-search-sign.byteimg.com/labis/2e43331ad7c6906cb9d02b3cb44b6bf3~tplv-be4g95zd3a-image.jpeg?lk3s=feb11e32&x-expires=1793511259&x-signature=7DHBOT9wjbaDzYN%2FnzviOU%2FjUmY%3D',
+                    bio: '生活方式博主',
+                    createdAt: new Date('2023-03-20'),
+                    lastLogin: new Date('2023-06-08'),
+                    status: 'active'
+                }
+            ],
+            posts: [
+                {
+                    id: '1',
+                    title: '现代前端开发的最佳实践',
+                    content: '<h2>引言</h2><p>前端开发正在快速发展，每年都有新的框架、工具和技术出现。在这篇文章中，我们将探讨现代前端开发的最佳实践，帮助你提升开发效率和代码质量。</p><h2>组件化开发</h2><p>组件化开发是现代前端开发的核心概念之一。通过将UI拆分为可复用的组件，我们可以提高代码的可维护性和可重用性。</p><h3>组件设计原则</h3><ul><li>单一职责原则：每个组件应该只负责一个功能</li><li>可复用性：设计通用的组件，避免特定于业务的逻辑</li><li>可配置性：通过props提供灵活的配置选项</li></ul><h2>状态管理</h2><p>随着应用变得越来越复杂，状态管理变得至关重要。选择合适的状态管理方案可以大大简化开发过程。</p><h2>性能优化</h2><p>性能优化是前端开发中不可忽视的一环。从代码分割到懒加载，从虚拟滚动到缓存策略，有许多技术可以帮助我们提升应用性能。</p><h2>结论</h2><p>现代前端开发是一个不断演进的领域。通过遵循最佳实践，我们可以构建出高质量、高性能的前端应用。</p>',
+                    authorId: '1',
+                    category: 'tech',
+                    tags: ['前端', 'JavaScript', '最佳实践'],
+                    status: 'published',
+                    views: 1234,
+                    likes: 128,
+                    comments: [
+                        {
+                            id: '1',
+                            postId: '1',
+                            userId: '2',
+                            content: '非常实用的文章，感谢分享！',
+                            createdAt: new Date('2023-06-12'),
+                            status: 'approved'
+                        },
+                        {
+                            id: '2',
+                            postId: '1',
+                            userId: '3',
+                            content: '我特别赞同组件化开发的观点，这确实能提高开发效率。',
+                            createdAt: new Date('2023-06-13'),
+                            status: 'approved'
+                        }
+                    ],
+                    createdAt: new Date('2023-06-10'),
+                    updatedAt: new Date('2023-06-11')
+                },
+                {
+                    id: '2',
+                    title: '健康生活的五个简单习惯',
+                    content: '<h2>引言</h2><p>健康是我们最重要的财富，但在忙碌的现代生活中，我们常常忽视了自己的健康。本文将介绍五个简单易行的健康习惯，帮助你改善生活质量。</p><h2>1. 每天喝足够的水</h2><p>水是生命之源，保持充足的水分摄入对身体健康至关重要。建议每天喝8杯水，约2升。</p><h2>2. 规律运动</h2><p>适量的运动可以增强体质，提高免疫力。每天至少进行30分钟的中等强度运动，如快走、游泳或骑自行车。</p><h2>3. 均衡饮食</h2><p>均衡的饮食是健康的基础。确保摄入足够的蛋白质、碳水化合物、脂肪、维生素和矿物质。多吃水果、蔬菜，少吃加工食品。</p><h2>4. 充足睡眠</h2><p>睡眠对身体恢复和大脑功能至关重要。成年人每晚应保证7-9小时的睡眠时间。</p><h2>5. 减轻压力</h2><p>长期的压力会对身体健康造成负面影响。学习一些放松技巧，如冥想、深呼吸或瑜伽，可以帮助减轻压力。</p><h2>结论</h2><p>健康的生活方式不是一蹴而就的，而是需要长期坚持的。通过培养这五个简单的习惯，你可以逐步改善自己的健康状况，享受更美好的生活。</p>',
+                    authorId: '3',
+                    category: 'life',
+                    tags: ['健康', '生活方式', '习惯养成'],
+                    status: 'published',
+                    views: 856,
+                    likes: 92,
+                    comments: [
+                        {
+                            id: '3',
+                            postId: '2',
+                            userId: '1',
+                            content: '这些习惯确实很实用，我已经开始实践了！',
+                            createdAt: new Date('2023-06-14'),
+                            status: 'approved'
+                        }
+                    ],
+                    createdAt: new Date('2023-06-12'),
+                    updatedAt: new Date('2023-06-12')
+                },
+                {
+                    id: '3',
+                    title: '如何提高工作效率',
+                    content: '<h2>引言</h2><p>在当今快节奏的工作环境中，提高工作效率是每个职场人士都关心的问题。本文将分享一些实用的技巧，帮助你更高效地完成工作。</p><h2>时间管理</h2><p>有效的时间管理是提高工作效率的关键。建议使用番茄工作法，即专注工作25分钟，然后休息5分钟。这种方法可以帮助你保持专注，避免疲劳。</p><h2>设定明确的目标</h2><p>明确的目标可以为你提供方向和动力。使用SMART原则设定目标，即具体(Specific)、可衡量(Measurable)、可实现(Achievable)、相关性(Relevant)和时限性(Time-bound)。</p><h2>减少干扰</h2><p>在工作过程中，干扰是效率的大敌。关闭不必要的通知，创建一个安静的工作环境，可以帮助你保持专注。</p><h2>学会说"不"</h2><p>过多的任务会导致工作质量下降。学会合理地拒绝一些任务，专注于最重要的事情。</p><h2>定期休息</h2><p>适当的休息可以恢复精力，提高工作效率。每工作一段时间后，起身活动一下，或者进行短暂的休息。</p><h2>结论</h2><p>提高工作效率需要时间和实践。通过应用这些技巧，你可以更高效地完成工作，同时减少压力和疲劳。</p>',
+                    authorId: '2',
+                    category: 'career',
+                    tags: ['职场', '效率', '时间管理'],
+                    status: 'published',
+                    views: 623,
+                    likes: 78,
+                    comments: [],
+                    createdAt: new Date('2023-06-15'),
+                    updatedAt: new Date('2023-06-15')
+                },
+                {
+                    id: '4',
+                    title: '人工智能在日常生活中的应用',
+                    content: '<h2>引言</h2><p>人工智能(AI)已经不再是科幻电影中的概念，而是逐渐融入我们的日常生活。本文将探讨AI在日常生活中的各种应用。</p><h2>智能家居</h2><p>智能家居设备如智能音箱、智能温控器和智能照明系统，使用AI技术来学习用户习惯，提供个性化的服务。例如，智能音箱可以根据你的语音指令播放音乐、回答问题或控制其他智能设备。</p><h2>智能手机</h2><p>现代智能手机中集成了多种AI功能，如面部识别、语音助手和相机的场景识别。这些功能使我们的手机使用体验更加便捷和个性化。</p><h2>在线购物</h2><p>电商平台使用AI算法分析用户的购物历史和浏览行为，提供个性化的产品推荐。这种个性化推荐不仅提高了购物体验，也增加了商家的销售额。</p><h2>医疗健康</h2><p>AI在医疗领域的应用包括疾病诊断、药物研发和个性化治疗方案。例如，AI可以分析医学影像，帮助医生更准确地诊断疾病。</p><h2>交通出行</h2><p>导航应用使用AI算法实时分析交通状况，提供最佳路线建议。自动驾驶汽车是AI在交通领域的另一个重要应用，虽然还处于发展阶段，但已经显示出巨大的潜力。</p><h2>结论</h2><p>AI正在以各种方式改变我们的生活，使我们的生活更加便捷、高效和个性化。随着技术的不断发展，AI在日常生活中的应用将会更加广泛和深入。</p>',
+                    authorId: '1',
+                    category: 'tech',
+                    tags: ['人工智能', '科技', '未来'],
+                    status: 'published',
+                    views: 1542,
+                    likes: 167,
+                    comments: [
+                        {
+                            id: '4',
+                            postId: '4',
+                            userId: '2',
+                            content: 'AI的发展速度真是令人惊叹，期待看到更多创新应用！',
+                            createdAt: new Date('2023-06-16'),
+                            status: 'approved'
+                        },
+                        {
+                            id: '5',
+                            postId: '4',
+                            userId: '3',
+                            content: '文章写得很全面，让我对AI的应用有了更深入的了解。',
+                            createdAt: new Date('2023-06-17'),
+                            status: 'approved'
+                        }
+                    ],
+                    createdAt: new Date('2023-06-14'),
+                    updatedAt: new Date('2023-06-15')
+                }
+            ],
+            currentUser: null,
+            init() {
+                // 从localStorage加载数据
+                const savedUsers = localStorage.getItem('bloghub_users');
+                const savedPosts = localStorage.getItem('bloghub_posts');
+                const savedCurrentUser = localStorage.getItem('bloghub_current_user');
+                
+                if (savedUsers) this.users = JSON.parse(savedUsers);
+                if (savedPosts) this.posts = JSON.parse(savedPosts);
+                if (savedCurrentUser) this.currentUser = JSON.parse(savedCurrentUser);
+                
+                // 保存数据到localStorage
+                this.saveData();
+            },
+            saveData() {
+                localStorage.setItem('bloghub_users', JSON.stringify(this.users));
+                localStorage.setItem('bloghub_posts', JSON.stringify(this.posts));
+                if (this.currentUser) {
+                    localStorage.setItem('bloghub_current_user', JSON.stringify(this.currentUser));
+                }
+            },
+            getPostById(id) {
+                return this.posts.find(post => post.id === id);
+            },
+            getUserById(id) {
+                return this.users.find(user => user.id === id);
+            },
+            addPost(post) {
+                post.id = Date.now().toString();
+                post.createdAt = new Date();
+                post.updatedAt = new Date();
+                post.views = 0;
+                post.likes = 0;
+                post.comments = [];
+                this.posts.unshift(post);
+                this.saveData();
+                return post;
+            },
+            updatePost(id, updatedData) {
+                const index = this.posts.findIndex(post => post.id === id);
+                if (index !== -1) {
+                    this.posts[index] = {
+                        ...this.posts[index],
+                        ...updatedData,
+                        updatedAt: new Date()
+                    };
+                    this.saveData();
+                    return this.posts[index];
+                }
+                return null;
+            },
+            deletePost(id) {
+                const index = this.posts.findIndex(post => post.id === id);
+                if (index !== -1) {
+                    this.posts.splice(index, 1);
+                    this.saveData();
+                    return true;
+                }
+                return false;
+            },
+            bulkDeletePosts(ids) {
+                ids.forEach(id => {
+                    const index = this.posts.findIndex(post => post.id === id);
+                    if (index !== -1) {
+                        this.posts.splice(index, 1);
+                    }
+                });
+                this.saveData();
+                return true;
+            },
+            bulkUpdatePostStatus(ids, status) {
+                ids.forEach(id => {
+                    const index = this.posts.findIndex(post => post.id === id);
+                    if (index !== -1) {
+                        this.posts[index].status = status;
+                        this.posts[index].updatedAt = new Date();
+                    }
+                });
+                this.saveData();
+                return true;
+            },
+            searchPosts(query, category, status) {
+                return this.posts.filter(post => {
+                    const matchesQuery = !query || post.title.toLowerCase().includes(query.toLowerCase()) || post.content.toLowerCase().includes(query.toLowerCase());
+                    const matchesCategory = !category || post.category === category;
+                    const matchesStatus = !status || post.status === status;
+                    return matchesQuery && matchesCategory && matchesStatus;
+                });
+            },
+            addComment(postId, comment) {
+                const post = this.getPostById(postId);
+                if (post) {
+                    comment.id = Date.now().toString();
+                    comment.postId = postId;
+                    comment.createdAt = new Date();
+                    comment.status = this.currentUser && this.currentUser.role === 'admin' ? 'approved' : 'pending';
+                    post.comments.push(comment);
+                    this.saveData();
+                    return comment;
+                }
+                return null;
+            },
+            updateComment(postId, commentId, data) {
+                const post = this.getPostById(postId);
+                if (post) {
+                    const comment = post.comments.find(c => c.id === commentId);
+                    if (comment) {
+                        Object.assign(comment, data);
+                        this.saveData();
+                        return comment;
+                    }
+                }
+                return null;
+            },
+            deleteComment(postId, commentId) {
+                const post = this.getPostById(postId);
+                if (post) {
+                    const index = post.comments.findIndex(c => c.id === commentId);
+                    if (index !== -1) {
+                        post.comments.splice(index, 1);
+                        this.saveData();
+                        return true;
+                    }
+                }
+                return false;
+            },
+            bulkDeleteComments(comments) {
+                comments.forEach(({postId, commentId}) => {
+                    this.deleteComment(postId, commentId);
+                });
+                return true;
+            },
+            bulkUpdateCommentStatus(comments, status) {
+                comments.forEach(({postId, commentId}) => {
+                    this.updateComment(postId, commentId, {status});
+                });
+                return true;
+            },
+            searchComments(query, status) {
+                const results = [];
+                this.posts.forEach(post => {
+                    post.comments.forEach(comment => {
+                        const matchesQuery = !query || comment.content.toLowerCase().includes(query.toLowerCase());
+                        const matchesStatus = !status || comment.status === status;
+                        if (matchesQuery && matchesStatus) {
+                            results.push({
+                                ...comment,
+                                postTitle: post.title,
+                                postId: post.id
+                            });
+                        }
+                    });
+                });
+                return results;
+            },
+            login(email, password) {
+                const user = this.users.find(u => u.email === email && u.password === btoa(password));
+                if (user) {
+                    user.lastLogin = new Date();
+                    this.currentUser = user;
+                    this.saveData();
+                    return user;
+                }
+                return null;
+            },
+            register(userData) {
+                // 检查邮箱是否已存在
+                if (this.users.some(u => u.email === userData.email)) {
+                    return { error: '邮箱已被注册' };
+                }
+                
+                // 检查用户名是否已存在
+                if (this.users.some(u => u.username === userData.username)) {
+                    return { error: '用户名已被使用' };
+                }
+                
+                const newUser = {
+                    id: Date.now().toString(),
+                    username: userData.username,
+                    email: userData.email,
+                    password: btoa(userData.password),
+                    role: 'user',
+                    avatar: 'https://p26-doubao-search-sign.byteimg.com/labis/6adf990cfcf53e31791c5bee0efaa2a9~tplv-be4g95zd3a-image.jpeg?lk3s=feb11e32&x-expires=1793511259&x-signature=qptSzz0VKwnN2vCHHIKBkN9780M%3D',
+                    bio: '',
+                    createdAt: new Date(),
+                    lastLogin: new Date(),
+                    status: 'active'
+                };
+                
+                this.users.push(newUser);
+                this.currentUser = newUser;
+                this.saveData();
+                return newUser;
+            },
+            logout() {
+                this.currentUser = null;
+                localStorage.removeItem('bloghub_current_user');
+            },
+            updateUserProfile(userId, data) {
+                const index = this.users.findIndex(user => user.id === userId);
+                if (index !== -1) {
+                    this.users[index] = {
+                        ...this.users[index],
+                        ...data
+                    };
+                    
+                    // 如果更新的是当前用户，同时更新currentUser
+                    if (this.currentUser && this.currentUser.id === userId) {
+                        this.currentUser = this.users[index];
+                    }
+                    
+                    this.saveData();
+                    return this.users[index];
+                }
+                return null;
+            },
+            deleteUser(userId) {
+                const index = this.users.findIndex(user => user.id === userId);
+                if (index !== -1) {
+                    // 不能删除自己
+                    if (this.currentUser && this.currentUser.id === userId) {
+                        return { error: '不能删除当前登录的用户' };
+                    }
+                    
+                    // 不能删除最后一个管理员
+                    const user = this.users[index];
+                    if (user.role === 'admin') {
+                        const adminCount = this.users.filter(u => u.role === 'admin').length;
+                        if (adminCount <= 1) {
+                            return { error: '不能删除最后一个管理员' };
+                        }
+                    }
+                    
+                    this.users.splice(index, 1);
+                    
+                    // 删除用户的所有文章
+                    this.posts = this.posts.filter(post => post.authorId !== userId);
+                    
+                    // 删除用户的所有评论
+                    this.posts.forEach(post => {
+                        post.comments = post.comments.filter(comment => comment.userId !== userId);
+                    });
+                    
+                    this.saveData();
+                    return true;
+                }
+                return false;
+            },
+            bulkDeleteUsers(ids) {
+                let success = 0;
+                let errors = 0;
+                
+                ids.forEach(id => {
+                    const result = this.deleteUser(id);
+                    if (result === true) {
+                        success++;
+                    } else {
+                        errors++;
+                    }
+                });
+                
+                return { success, errors };
+            },
+            searchUsers(query, role, status) {
+                return this.users.filter(user => {
+                    const matchesQuery = !query || user.username.toLowerCase().includes(query.toLowerCase()) || user.email.toLowerCase().includes(query.toLowerCase());
+                    const matchesRole = !role || user.role === role;
+                    const matchesStatus = !status || user.status === status;
+                    return matchesQuery && matchesRole && matchesStatus;
+                });
+            },
+            getSystemStats() {
+                return {
+                    totalUsers: this.users.length,
+                    totalPosts: this.posts.length,
+                    totalComments: this.posts.reduce((total, post) => total + post.comments.length, 0),
+                    pendingComments: this.posts.reduce((total, post) => {
+                        return total + post.comments.filter(c => c.status === 'pending').length;
+                    }, 0),
+                    pendingPosts: this.posts.filter(p => p.status === 'pending').length
+                };
+            }
+        };
+
+        // 应用控制器
+        const AppController = {
+            pages: ['home-page', 'login-page', 'register-page', 'post-detail-page', 'write-post-page', 'profile-page', 'admin-panel-page'],
+            adminPages: ['admin-dashboard', 'admin-users', 'admin-posts', 'admin-comments', 'admin-settings'],
+            
+            init() {
+                // 初始化数据
+                AppData.init();
+                
+                // 初始化页面
+                this.setupEventListeners();
+                this.updateUI();
+                this.showPage('home-page');
+                
+                // 如果有currentUser，显示用户菜单
+                if (AppData.currentUser) {
+                    this.updateUserMenu();
+                }
+            },
+            
+            setupEventListeners() {
+                // 导航链接
+                document.getElementById('home-link').addEventListener('click', (e) => {
+                    e.preventDefault();
+                    this.showPage('home-page');
+                });
+                
+                document.getElementById('home-nav-link').addEventListener('click', (e) => {
+                    e.preventDefault();
+                    this.showPage('home-page');
+                });
+                
+                document.getElementById('mobile-home-link').addEventListener('click', (e) => {
+                    e.preventDefault();
+                    this.showPage('home-page');
+                    this.toggleMobileMenu();
+                });
+                
+                // 登录/注册按钮
+                document.getElementById('login-btn').addEventListener('click', () => {
+                    this.showPage('login-page');
+                });
+                
+                document.getElementById('register-btn').addEventListener('click', () => {
+                    this.showPage('register-page');
+                });
+                
+                // 切换登录/注册页面
+                document.getElementById('switch-to-register').addEventListener('click', (e) => {
+                    e.preventDefault();
+                    this.showPage('register-page');
+                });
+                
+                document.getElementById('switch-to-login').addEventListener('click', (e) => {
+                    e.preventDefault();
+                    this.showPage('login-page');
+                });
+                
+                // 登录表单提交
+                document.getElementById('login-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.handleLogin();
+                });
+                
+                // 注册表单提交
+                document.getElementById('register-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.handleRegister();
+                });
+                
+                // 移动端菜单
+                document.getElementById('mobile-menu-button').addEventListener('click', () => {
+                    this.toggleMobileMenu();
+                });
+                
+                // 用户菜单
+                document.getElementById('user-menu-button').addEventListener('click', () => {
+                    this.toggleUserDropdown();
+                });
+                
+                // 点击页面其他地方关闭用户下拉菜单
+                document.addEventListener('click', (e) => {
+                    const userMenu = document.getElementById('user-dropdown');
+                    const userMenuButton = document.getElementById('user-menu-button');
+                    
+                    if (!userMenuButton.contains(e.target) && !userMenu.contains(e.target)) {
+                        userMenu.classList.add('hidden');
+                    }
+                });
+                
+                // 用户菜单链接
+                document.getElementById('profile-link').addEventListener('click', (e) => {
+                    e.preventDefault();
+                    this.showPage('profile-page');
+                    this.toggleUserDropdown();
+                });
+                
+                document.getElementById('my-posts-link').addEventListener('click', (e) => {
+                    e.preventDefault();
+                    this.showPage('profile-page');
+                    this.toggleUserDropdown();
+                });
+                
+                document.getElementById('admin-panel-link').addEventListener('click', (e) => {
+                    e.preventDefault();
+                    if (AppData.currentUser && AppData.currentUser.role === 'admin') {
+                        this.showPage('admin-panel-page');
+                        this.showAdminPage('admin-dashboard');
+                    } else {
+                        this.showModal('权限不足', '您没有权限访问管理面板。');
+                    }
+                    this.toggleUserDropdown();
+                });
+                
+                document.getElementById('logout-link').addEventListener('click', (e) => {
+                    e.preventDefault();
+                    this.handleLogout();
+                });
+                
+                // 英雄区域按钮
+                document.getElementById('hero-write-btn').addEventListener('click', () => {
+                    if (AppData.currentUser) {
+                        this.showPage('write-post-page');
+                    } else {
+                        this.showPage('login-page');
+                    }
+                });
+                
+                document.getElementById('hero-explore-btn').addEventListener('click', () => {
+                    this.showPage('home-page');
+                    window.scrollTo({
+                        top: document.getElementById('featured-posts').offsetTop - 100,
+                        behavior: 'smooth'
+                    });
+                });
+                
+                // 查看全部文章链接
+                document.getElementById('view-all-posts-link').addEventListener('click', (e) => {
+                    e.preventDefault();
+                    this.showPage('home-page');
+                    window.scrollTo({
+                        top: document.getElementById('latest-posts').offsetTop - 100,
+                        behavior: 'smooth'
+                    });
+                });
+                
+                document.getElementById('view-latest-posts-link').addEventListener('click', (e) => {
+                    e.preventDefault();
+                    this.showPage('home-page');
+                    window.scrollTo({
+                        top: document.getElementById('latest-posts').offsetTop - 100,
+                        behavior: 'smooth'
+                    });
+                });
+                
+                // 写文章按钮
+                document.getElementById('profile-write-btn').addEventListener('click', () => {
+                    this.showPage('write-post-page');
+                });
+                
+                // 文章表单提交
+                document.getElementById('post-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.handleSavePost();
+                });
+                
+                // 富文本编辑器按钮
+                document.querySelectorAll('[data-command]').forEach(button => {
+                    button.addEventListener('click', () => {
+                        const command = button.getAttribute('data-command');
+                        this.executeEditorCommand(command);
+                    });
+                });
+                
+                // 编辑资料按钮
+                document.getElementById('edit-profile-btn').addEventListener('click', () => {
+                    this.showEditProfileModal();
+                });
+                
+                // 评论提交
+                document.getElementById('submit-comment-btn').addEventListener('click', () => {
+                    this.handleSubmitComment();
+                });
+                
+                // 管理员面板导航
+                document.getElementById('admin-dashboard-link').addEventListener('click', (e) => {
+                    e.preventDefault();
+                    this.showAdminPage('admin-dashboard');
+                });
+                
+                document.getElementById('admin-users-link').addEventListener('click', (e) => {
+                    e.preventDefault();
+                    this.showAdminPage('admin-users');
+                });
+                
+                document.getElementById('admin-posts-link').addEventListener('click', (e) => {
+                    e.preventDefault();
+                    this.showAdminPage('admin-posts');
+                });
+                
+                document.getElementById('admin-comments-link').addEventListener('click', (e) => {
+                    e.preventDefault();
+                    this.showAdminPage('admin-comments');
+                });
+                
+                document.getElementById('admin-settings-link').addEventListener('click', (e) => {
+                    e.preventDefault();
+                    this.showAdminPage('admin-settings');
+                });
+                
+                // 管理员移动端菜单
+                document.getElementById('admin-mobile-menu-btn').addEventListener('click', () => {
+                    this.toggleAdminMobileMenu();
+                });
+                
+                // 用户管理事件监听器
+                document.getElementById('add-user-btn').addEventListener('click', () => {
+                    this.showAddUserModal();
+                });
+                
+                document.getElementById('users-search-input').addEventListener('input', () => {
+                    this.loadAdminUsers();
+                });
+                
+                document.getElementById('users-role-filter').addEventListener('change', () => {
+                    this.loadAdminUsers();
+                });
+                
+                document.getElementById('users-status-filter').addEventListener('change', () => {
+                    this.loadAdminUsers();
+                });
+                
+                document.getElementById('users-filter-btn').addEventListener('click', () => {
+                    this.loadAdminUsers();
+                });
+                
+                document.getElementById('select-all-users').addEventListener('change', (e) => {
+                    this.toggleSelectAllUsers(e.target.checked);
+                });
+                
+                document.getElementById('bulk-delete-users-btn').addEventListener('click', () => {
+                    this.handleBulkDeleteUsers();
+                });
+                
+                document.getElementById('bulk-activate-users-btn').addEventListener('click', () => {
+                    this.handleBulkUpdateUserStatus('active');
+                });
+                
+                document.getElementById('bulk-ban-users-btn').addEventListener('click', () => {
+                    this.handleBulkUpdateUserStatus('banned');
+                });
+                
+                // 文章管理事件监听器
+                document.getElementById('add-post-btn').addEventListener('click', () => {
+                    this.showPage('write-post-page');
+                });
+                
+                document.getElementById('export-posts-btn').addEventListener('click', () => {
+                    this.exportPosts();
+                });
+                
+                document.getElementById('posts-search-input').addEventListener('input', () => {
+                    this.loadAdminPosts();
+                });
+                
+                document.getElementById('posts-category-filter').addEventListener('change', () => {
+                    this.loadAdminPosts();
+                });
+                
+                document.getElementById('posts-status-filter').addEventListener('change', () => {
+                    this.loadAdminPosts();
+                });
+                
+                document.getElementById('posts-filter-btn').addEventListener('click', () => {
+                    this.loadAdminPosts();
+                });
+                
+                document.getElementById('select-all-posts').addEventListener('change', (e) => {
+                    this.toggleSelectAllPosts(e.target.checked);
+                });
+                
+                document.getElementById('bulk-delete-posts-btn').addEventListener('click', () => {
+                    this.handleBulkDeletePosts();
+                });
+                
+                document.getElementById('bulk-publish-posts-btn').addEventListener('click', () => {
+                    this.handleBulkUpdatePostStatus('published');
+                });
+                
+                document.getElementById('bulk-draft-posts-btn').addEventListener('click', () => {
+                    this.handleBulkUpdatePostStatus('draft');
+                });
+                
+                // 评论管理事件监听器
+                document.getElementById('approve-all-comments-btn').addEventListener('click', () => {
+                    this.handleApproveAllComments();
+                });
+                
+                document.getElementById('export-comments-btn').addEventListener('click', () => {
+                    this.exportComments();
+                });
+                
+                document.getElementById('comments-search-input').addEventListener('input', () => {
+                    this.loadAdminComments();
+                });
+                
+                document.getElementById('comments-status-filter').addEventListener('change', () => {
+                    this.loadAdminComments();
+                });
+                
+                document.getElementById('comments-filter-btn').addEventListener('click', () => {
+                    this.loadAdminComments();
+                });
+                
+                document.getElementById('select-all-comments').addEventListener('change', (e) => {
+                    this.toggleSelectAllComments(e.target.checked);
+                });
+                
+                document.getElementById('bulk-delete-comments-btn').addEventListener('click', () => {
+                    this.handleBulkDeleteComments();
+                });
+                
+                document.getElementById('bulk-approve-comments-btn').addEventListener('click', () => {
+                    this.handleBulkUpdateCommentStatus('approved');
+                });
+                
+                document.getElementById('bulk-mark-spam-btn').addEventListener('click', () => {
+                    this.handleBulkUpdateCommentStatus('spam');
+                });
+                
+                // 系统设置事件监听器
+                document.getElementById('save-settings-btn').addEventListener('click', () => {
+                    this.handleSaveSettings();
+                });
+                
+                document.getElementById('clear-cache-btn').addEventListener('click', () => {
+                    this.handleClearCache();
+                });
+                
+                document.getElementById('backup-data-btn').addEventListener('click', () => {
+                    this.handleBackupData();
+                });
+                
+                document.getElementById('optimize-database-btn').addEventListener('click', () => {
+                    this.handleOptimizeDatabase();
+                });
+            },
+            
+            showPage(pageId) {
+                // 隐藏所有页面
+                this.pages.forEach(page => {
+                    document.getElementById(page).classList.add('hidden');
+                });
+                
+                // 显示指定页面
+                document.getElementById(pageId).classList.remove('hidden');
+                
+                // 更新页面标题
+                this.updatePageTitle(pageId);
+                
+                // 滚动到顶部
+                window.scrollTo(0, 0);
+                
+                // 特殊处理
+                if (pageId === 'home-page') {
+                    this.loadPosts();
+                } else if (pageId === 'profile-page') {
+                    this.loadProfileData();
+                } else if (pageId === 'admin-panel-page') {
+                    this.initAdminPanel();
+                }
+            },
+            
+            showAdminPage(pageId) {
+                // 隐藏所有管理员页面
+                this.adminPages.forEach(page => {
+                    document.getElementById(page).classList.add('hidden');
+                });
+                
+                // 显示指定页面
+                document.getElementById(pageId).classList.remove('hidden');
+                
+                // 特殊处理
+                if (pageId === 'admin-users') {
+                    this.loadAdminUsers();
+                } else if (pageId === 'admin-posts') {
+                    this.loadAdminPosts();
+                } else if (pageId === 'admin-comments') {
+                    this.loadAdminComments();
+                } else if (pageId === 'admin-dashboard') {
+                    this.initDashboardChart();
+                    this.updateDashboardStats();
+                } else if (pageId === 'admin-settings') {
+                    this.loadSystemSettings();
+                }
+            },
+            
+            updateUI() {
+                // 更新用户菜单
+                const authButtons = document.getElementById('auth-buttons');
+                const userMenu = document.getElementById('user-menu');
+                
+                if (AppData.currentUser) {
+                    authButtons.classList.add('hidden');
+                    userMenu.classList.remove('hidden');
+                    document.getElementById('user-name').textContent = AppData.currentUser.username;
+                    
+                    // 显示/隐藏管理员面板链接
+                    const adminPanelLink = document.getElementById('admin-panel-link');
+                    if (AppData.currentUser.role === 'admin') {
+                        adminPanelLink.classList.remove('hidden');
+                    } else {
+                        adminPanelLink.classList.add('hidden');
+                    }
+                } else {
+                    authButtons.classList.remove('hidden');
+                    userMenu.classList.add('hidden');
+                }
+            },
+            
+            updateUserMenu() {
+                this.updateUI();
+            },
+            
+            toggleMobileMenu() {
+                const mobileMenu = document.getElementById('mobile-menu');
+                mobileMenu.classList.toggle('hidden');
+            },
+            
+            toggleUserDropdown() {
+                const userDropdown = document.getElementById('user-dropdown');
+                userDropdown.classList.toggle('hidden');
+            },
+            
+            toggleAdminMobileMenu() {
+                const sidebar = document.querySelector('.w-64.bg-primary');
+                sidebar.classList.toggle('hidden');
+            },
+            
+            updatePageTitle(pageId) {
+                let title = 'BlogHub - 多用户博客系统';
+                
+                switch (pageId) {
+                    case 'login-page':
+                        title = '登录 - BlogHub';
+                        break;
+                    case 'register-page':
+                        title = '注册 - BlogHub';
+                        break;
+                    case 'post-detail-page':
+                        const postTitle = document.getElementById('post-title').textContent;
+                        title = `${postTitle} - BlogHub`;
+                        break;
+                    case 'write-post-page':
+                        title = '写文章 - BlogHub';
+                        break;
+                    case 'profile-page':
+                        const username = AppData.currentUser ? AppData.currentUser.username : '用户';
+                        title = `${username}的个人主页 - BlogHub`;
+                        break;
+                    case 'admin-panel-page':
+                        title = '管理面板 - BlogHub';
+                        break;
+                }
+                
+                document.title = title;
+            },
+            
+            showModal(title, content, buttons = []) {
+                const modalContainer = document.getElementById('modal-container');
+                const modalContent = document.getElementById('modal-content');
+                
+                let buttonsHTML = '';
+                if (buttons.length === 0) {
+                    buttons = [{ text: '确定', action: () => this.hideModal() }];
+                }
+                
+                buttons.forEach(button => {
+                    const className = button.primary ? 'btn-primary' : 'btn-outline';
+                    buttonsHTML += `<button class="${className} ${button.className || ''}" ${button.id ? `id="${button.id}"` : ''}>${button.text}</button>`;
+                });
+                
+                modalContent.innerHTML = `
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-xl font-bold">${title}</h3>
+                        <button class="text-gray-500 hover:text-gray-700 focus:outline-none" id="modal-close-btn">
+                            <i class="fa fa-times text-xl"></i>
+                        </button>
+                    </div>
+                    <div class="mb-6">${content}</div>
+                    <div class="flex justify-end space-x-3">
+                        ${buttonsHTML}
+                    </div>
+                `;
+                
+                modalContainer.classList.remove('hidden');
+                
+                // 添加事件监听器
+                document.getElementById('modal-close-btn').addEventListener('click', () => {
+                    this.hideModal();
+                });
+                
+                // 为按钮添加事件监听器
+                buttons.forEach(button => {
+                    if (button.id) {
+                        const btn = document.getElementById(button.id);
+                        if (btn) {
+                            btn.addEventListener('click', button.action);
+                        }
+                    }
+                });
+                
+                // 点击模态框外部关闭
+                modalContainer.addEventListener('click', (e) => {
+                    if (e.target === modalContainer) {
+                        this.hideModal();
+                    }
+                });
+            },
+            
+            hideModal() {
+                const modalContainer = document.getElementById('modal-container');
+                modalContainer.classList.add('hidden');
+            },
+            
+            loadPosts() {
+                // 加载热门文章
+                const featuredPosts = AppData.posts
+                    .filter(post => post.status === 'published')
+                    .sort((a, b) => b.views - a.views)
+                    .slice(0, 3);
+                
+                this.renderPosts(featuredPosts, 'featured-posts');
+                
+                // 加载最新文章
+                const latestPosts = AppData.posts
+                    .filter(post => post.status === 'published')
+                    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+                    .slice(0, 6);
+                
+                this.renderPosts(latestPosts, 'latest-posts');
+            },
+            
+            renderPosts(posts, containerId) {
+                const container = document.getElementById(containerId);
+                container.innerHTML = '';
+                
+                posts.forEach(post => {
+                    const author = AppData.getUserById(post.authorId);
+                    const categoryNames = {
+                        'tech': '科技',
+                        'life': '生活',
+                        'culture': '文化',
+                        'career': '职场'
+                    };
+                    
+                    const postCard = document.createElement('div');
+                    postCard.className = 'card shadow-hover';
+                    postCard.innerHTML = `
+                        <span class="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full mb-3">${categoryNames[post.category] || post.category}</span>
+                        <h3 class="text-xl font-bold mb-2">${post.title}</h3>
+                        <p class="text-gray-600 mb-4 line-clamp-3">${this.stripHTML(post.content).substring(0, 150)}...</p>
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center">
+                                <img src="${author.avatar}" alt="${author.username}" class="h-8 w-8 rounded-full object-cover mr-2">
+                                <span class="text-gray-700 text-sm">${author.username}</span>
+                            </div>
+                            <div class="flex items-center text-gray-500 text-sm">
+                                <span class="mr-3"><i class="fa fa-eye mr-1"></i> ${post.views}</span>
+                                <span><i class="fa fa-comment mr-1"></i> ${post.comments.length}</span>
+                            </div>
+                        </div>
+                    `;
+                    
+                    postCard.addEventListener('click', () => {
+                        this.showPostDetail(post.id);
+                    });
+                    
+                    container.appendChild(postCard);
+                });
+            },
+            
+            showPostDetail(postId) {
+                const post = AppData.getPostById(postId);
+                if (!post) return;
+                
+                // 增加浏览次数
+                post.views += 1;
+                AppData.saveData();
+                
+                const author = AppData.getUserById(post.authorId);
+                const categoryNames = {
+                    'tech': '科技',
+                    'life': '生活',
+                    'culture': '文化',
+                    'career': '职场'
+                };
+                
+                // 更新文章详情页
+                document.getElementById('post-category').textContent = categoryNames[post.category] || post.category;
+                document.getElementById('post-title').textContent = post.title;
+                document.getElementById('post-author').textContent = author.username;
+                document.getElementById('post-date').textContent = this.formatDate(post.createdAt);
+                document.getElementById('post-views').textContent = post.views;
+                document.getElementById('post-comments').textContent = post.comments.length;
+                document.getElementById('post-likes').textContent = post.likes;
+                document.getElementById('post-content').innerHTML = post.content;
+                
+                // 加载评论
+                this.loadComments(postId);
+                
+                // 显示文章详情页
+                this.showPage('post-detail-page');
+                
+                // 编辑按钮权限控制
+                const editBtn = document.getElementById('edit-post-btn');
+                if (AppData.currentUser && (AppData.currentUser.id === post.authorId || AppData.currentUser.role === 'admin')) {
+                    editBtn.classList.remove('hidden');
+                    editBtn.addEventListener('click', () => {
+                        this.editPost(postId);
+                    });
+                } else {
+                    editBtn.classList.add('hidden');
+                }
+            },
+            
+            loadComments(postId) {
+                const post = AppData.getPostById(postId);
+                if (!post) return;
+                
+                const commentsList = document.getElementById('comments-list');
+                commentsList.innerHTML = '';
+                
+                // 过滤已批准的评论
+                const approvedComments = post.comments.filter(comment => comment.status === 'approved');
+                
+                if (approvedComments.length === 0) {
+                    commentsList.innerHTML = '<p class="text-gray-500 text-center py-8">暂无评论，快来发表第一条评论吧！</p>';
+                    return;
+                }
+                
+                approvedComments.forEach(comment => {
+                    const user = AppData.getUserById(comment.userId);
+                    
+                    const commentItem = document.createElement('div');
+                    commentItem.className = 'border-b border-gray-100 pb-6';
+                    commentItem.innerHTML = `
+                        <div class="flex space-x-4">
+                            <img src="${user.avatar}" alt="${user.username}" class="h-10 w-10 rounded-full object-cover flex-shrink-0">
+                            <div class="flex-grow">
+                                <div class="flex items-center mb-1">
+                                    <h4 class="font-medium text-gray-800">${user.username}</h4>
+                                    <span class="text-gray-500 text-sm ml-2">${this.formatDate(comment.createdAt)}</span>
+                                </div>
+                                <p class="text-gray-700">${comment.content}</p>
+                                <div class="mt-2 flex items-center text-sm">
+                                    <button class="text-gray-500 hover:text-primary transition-all"><i class="fa fa-reply mr-1"></i> 回复</button>
+                                    ${AppData.currentUser && AppData.currentUser.role === 'admin' ? `
+                                        <button class="text-gray-500 hover:text-red-500 transition-all ml-4 delete-comment-btn" data-comment-id="${comment.id}"><i class="fa fa-trash mr-1"></i> 删除</button>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    commentsList.appendChild(commentItem);
+                });
+                
+                // 添加删除评论按钮事件
+                if (AppData.currentUser && AppData.currentUser.role === 'admin') {
+                    document.querySelectorAll('.delete-comment-btn').forEach(btn => {
+                        btn.addEventListener('click', (e) => {
+                            const commentId = e.currentTarget.getAttribute('data-comment-id');
+                            this.deleteComment(postId, commentId);
+                        });
+                    });
+                }
+            },
+            
+            handleSubmitComment() {
+                if (!AppData.currentUser) {
+                    this.showModal('请先登录', '发表评论前请先登录账户。', [
+                        { text: '取消', action: () => this.hideModal() },
+                        { text: '去登录', primary: true, action: () => {
+                            this.hideModal();
+                            this.showPage('login-page');
+                        }}
+                    ]);
+                    return;
+                }
+                
+                const commentInput = document.getElementById('comment-input');
+                const content = commentInput.value.trim();
+                
+                if (!content) {
+                    this.showModal('评论内容为空', '请输入评论内容后再提交。');
+                    return;
+                }
+                
+                // 获取当前文章ID
+                const postTitle = document.getElementById('post-title').textContent;
+                const post = AppData.posts.find(p => p.title === postTitle);
+                
+                if (!post) return;
+                
+                // 添加评论
+                const comment = AppData.addComment(post.id, {
+                    userId: AppData.currentUser.id,
+                    content: content
+                });
+                
+                if (comment) {
+                    commentInput.value = '';
+                    
+                    if (comment.status === 'approved') {
+                        // 重新加载评论
+                        this.loadComments(post.id);
+                        // 更新评论数量
+                        document.getElementById('post-comments').textContent = post.comments.filter(c => c.status === 'approved').length;
+                        document.getElementById('comments-count').textContent = post.comments.filter(c => c.status === 'approved').length;
+                    } else {
+                        this.showModal('评论已提交', '您的评论已提交，等待管理员审核后将显示。');
+                    }
+                }
+            },
+            
+            deleteComment(postId, commentId) {
+                const post = AppData.getPostById(postId);
+                if (!post) return;
+                
+                const commentIndex = post.comments.findIndex(c => c.id === commentId);
+                if (commentIndex !== -1) {
+                    post.comments.splice(commentIndex, 1);
+                    AppData.saveData();
+                    
+                    // 重新加载评论
+                    this.loadComments(postId);
+                    // 更新评论数量
+                    document.getElementById('post-comments').textContent = post.comments.filter(c => c.status === 'approved').length;
+                    document.getElementById('comments-count').textContent = post.comments.filter(c => c.status === 'approved').length;
+                }
+            },
+            
+            handleLogin() {
+                const email = document.getElementById('login-email').value.trim();
+                const password = document.getElementById('login-password').value.trim();
+                
+                if (!email || !password) {
+                    this.showModal('登录失败', '请输入邮箱和密码。');
+                    return;
+                }
+                
+                const user = AppData.login(email, password);
+                
+                if (user) {
+                    this.updateUserMenu();
+                    this.showPage('home-page');
+                    this.showModal('登录成功', `欢迎回来，${user.username}！`);
+                } else {
+                    this.showModal('登录失败', '邮箱或密码错误，请重试。');
+                }
+            },
+            
+            handleRegister() {
+                const username = document.getElementById('register-username').value.trim();
+                const email = document.getElementById('register-email').value.trim();
+                const password = document.getElementById('register-password').value.trim();
+                const confirmPassword = document.getElementById('register-confirm-password').value.trim();
+                
+                // 表单验证
+                if (!username || !email || !password || !confirmPassword) {
+                    this.showModal('注册失败', '请填写所有必填字段。');
+                    return;
+                }
+                
+                if (password !== confirmPassword) {
+                    this.showModal('注册失败', '两次输入的密码不一致。');
+                    return;
+                }
+                
+                if (password.length < 6) {
+                    this.showModal('注册失败', '密码长度至少为6位。');
+                    return;
+                }
+                
+                if (!document.getElementById('agree-terms').checked) {
+                    this.showModal('注册失败', '请阅读并同意服务条款和隐私政策。');
+                    return;
+                }
+                
+                const result = AppData.register({
+                    username,
+                    email,
+                    password
+                });
+                
+                if (result.error) {
+                    this.showModal('注册失败', result.error);
+                } else {
+                    this.updateUserMenu();
+                    this.showPage('home-page');
+                    this.showModal('注册成功', `欢迎加入 BlogHub，${result.username}！`);
+                }
+            },
+            
+            handleLogout() {
+                AppData.logout();
+                this.updateUserMenu();
+                this.showPage('home-page');
+                this.showModal('已退出登录', '您已成功退出登录。');
+            },
+            
+            loadProfileData() {
+                if (!AppData.currentUser) {
+                    this.showPage('login-page');
+                    return;
+                }
+                
+                const user = AppData.currentUser;
+                
+                // 更新个人资料信息
+                document.getElementById('profile-avatar').src = user.avatar;
+                document.getElementById('profile-name').textContent = user.username;
+                document.getElementById('profile-email').textContent = user.email;
+                document.getElementById('profile-bio').textContent = user.bio || '这个人很懒，还没有填写个人简介。';
+                
+                // 更新统计数据
+                const userPosts = AppData.posts.filter(post => post.authorId === user.id && post.status === 'published');
+                document.getElementById('profile-posts-count').textContent = userPosts.length;
+                
+                // 加载用户文章
+                this.renderUserPosts(userPosts);
+            },
+            
+            renderUserPosts(posts) {
+                const container = document.getElementById('profile-posts');
+                container.innerHTML = '';
+                
+                if (posts.length === 0) {
+                    container.innerHTML = `
+                        <div class="col-span-2 text-center py-12">
+                            <i class="fa fa-file-text-o text-4xl text-gray-300 mb-4"></i>
+                            <h3 class="text-xl font-semibold text-gray-700 mb-2">还没有发布任何文章</h3>
+                            <p class="text-gray-500 mb-6">分享你的第一篇文章吧！</p>
+                            <button class="btn-primary" id="profile-first-post-btn">写第一篇文章</button>
+                        </div>
+                    `;
+                    
+                    document.getElementById('profile-first-post-btn').addEventListener('click', () => {
+                        this.showPage('write-post-page');
+                    });
+                    return;
+                }
+                
+                posts.forEach(post => {
+                    const categoryNames = {
+                        'tech': '科技',
+                        'life': '生活',
+                        'culture': '文化',
+                        'career': '职场'
+                    };
+                    
+                    const postCard = document.createElement('div');
+                    postCard.className = 'card shadow-hover';
+                    postCard.innerHTML = `
+                        <div class="flex justify-between items-start mb-3">
+                            <span class="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full">${categoryNames[post.category] || post.category}</span>
+                            <div class="flex space-x-2">
+                                <button class="text-gray-400 hover:text-primary transition-all edit-post-btn" data-post-id="${post.id}"><i class="fa fa-pencil"></i></button>
+                                <button class="text-gray-400 hover:text-red-500 transition-all delete-post-btn" data-post-id="${post.id}"><i class="fa fa-trash"></i></button>
+                            </div>
+                        </div>
+                        <h3 class="text-xl font-bold mb-2">${post.title}</h3>
+                        <p class="text-gray-600 mb-4 line-clamp-3">${this.stripHTML(post.content).substring(0, 150)}...</p>
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="text-gray-500">发布于 ${this.formatDate(post.createdAt)}</span>
+                            <div class="flex items-center text-gray-500">
+                                <span class="mr-3"><i class="fa fa-eye mr-1"></i> ${post.views}</span>
+                                <span><i class="fa fa-comment mr-1"></i> ${post.comments.filter(c => c.status === 'approved').length}</span>
+                            </div>
+                        </div>
+                    `;
+                    
+                    postCard.addEventListener('click', (e) => {
+                        // 如果点击的是编辑或删除按钮，不跳转
+                        if (e.target.closest('.edit-post-btn') || e.target.closest('.delete-post-btn')) {
+                            return;
+                        }
+                        this.showPostDetail(post.id);
+                    });
+                    
+                    container.appendChild(postCard);
+                });
+                
+                // 添加编辑和删除按钮事件
+                document.querySelectorAll('.edit-post-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const postId = e.currentTarget.getAttribute('data-post-id');
+                        this.editPost(postId);
+                    });
+                });
+                
+                document.querySelectorAll('.delete-post-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const postId = e.currentTarget.getAttribute('data-post-id');
+                        this.showDeletePostModal(postId);
+                    });
+                });
+            },
+            
+            showEditProfileModal() {
+                const user = AppData.currentUser;
+                
+                this.showModal('编辑个人资料', `
+                    <form id="edit-profile-form" class="space-y-4">
+                        <div>
+                            <label for="edit-username" class="block text-gray-700 mb-2">用户名</label>
+                            <input type="text" id="edit-username" class="input-field" value="${user.username}" required>
+                        </div>
+                        <div>
+                            <label for="edit-email" class="block text-gray-700 mb-2">电子邮箱</label>
+                            <input type="email" id="edit-email" class="input-field" value="${user.email}" required>
+                        </div>
+                        <div>
+                            <label for="edit-bio" class="block text-gray-700 mb-2">个人简介</label>
+                            <textarea id="edit-bio" class="textarea-field h-24">${user.bio || ''}</textarea>
+                        </div>
+                        <div>
+                            <label for="edit-password" class="block text-gray-700 mb-2">修改密码（选填）</label>
+                            <input type="password" id="edit-password" class="input-field" placeholder="留空表示不修改密码">
+                        </div>
+                        <div>
+                            <label for="edit-confirm-password" class="block text-gray-700 mb-2">确认密码</label>
+                            <input type="password" id="edit-confirm-password" class="input-field" placeholder="留空表示不修改密码">
+                        </div>
+                    </form>
+                `, [
+                    { text: '取消', action: () => this.hideModal() },
+                    { text: '保存', primary: true, id: 'save-profile-btn' }
+                ]);
+                
+                document.getElementById('save-profile-btn').addEventListener('click', () => {
+                    this.saveProfileChanges();
+                });
+            },
+            
+            saveProfileChanges() {
+                const username = document.getElementById('edit-username').value.trim();
+                const email = document.getElementById('edit-email').value.trim();
+                const bio = document.getElementById('edit-bio').value.trim();
+                const password = document.getElementById('edit-password').value.trim();
+                const confirmPassword = document.getElementById('edit-confirm-password').value.trim();
+                
+                // 表单验证
+                if (!username || !email) {
+                    this.showModal('保存失败', '用户名和邮箱为必填项。');
+                    return;
+                }
+                
+                if (password !== confirmPassword) {
+                    this.showModal('保存失败', '两次输入的密码不一致。');
+                    return;
+                }
+                
+                // 检查用户名是否已被其他用户使用
+                const existingUser = AppData.users.find(u => u.username === username && u.id !== AppData.currentUser.id);
+                if (existingUser) {
+                    this.showModal('保存失败', '用户名已被其他用户使用。');
+                    return;
+                }
+                
+                // 检查邮箱是否已被其他用户使用
+                const existingEmail = AppData.users.find(u => u.email === email && u.id !== AppData.currentUser.id);
+                if (existingEmail) {
+                    this.showModal('保存失败', '邮箱已被其他用户使用。');
+                    return;
+                }
+                
+                // 准备更新数据
+                const updateData = {
+                    username,
+                    email,
+                    bio
+                };
+                
+                // 如果填写了密码，则更新密码
+                if (password) {
+                    updateData.password = btoa(password);
+                }
+                
+                // 更新用户资料
+                const updatedUser = AppData.updateUserProfile(AppData.currentUser.id, updateData);
+                
+                if (updatedUser) {
+                    this.hideModal();
+                    this.loadProfileData();
+                    this.showModal('保存成功', '个人资料已更新。');
+                } else {
+                    this.showModal('保存失败', '更新个人资料时发生错误。');
+                }
+            },
+            
+            handleSavePost() {
+                if (!AppData.currentUser) {
+                    this.showModal('请先登录', '发布文章前请先登录账户。', [
+                        { text: '取消', action: () => this.hideModal() },
+                        { text: '去登录', primary: true, action: () => {
+                            this.hideModal();
+                            this.showPage('login-page');
+                        }}
+                    ]);
+                    return;
+                }
+                
+                const title = document.getElementById('post-title-input').value.trim();
+                const category = document.getElementById('post-category-select').value;
+                const tagsInput = document.getElementById('post-tags-input').value.trim();
+                const content = document.getElementById('post-content-editor').innerHTML;
+                const publishImmediately = document.getElementById('publish-immediately').checked;
+                
+                // 表单验证
+                if (!title || !category || !content) {
+                    this.showModal('保存失败', '标题、分类和内容为必填项。');
+                    return;
+                }
+                
+                // 处理标签
+                const tags = tagsInput ? tagsInput.split(',').map(tag => tag.trim()).filter(tag => tag) : [];
+                
+                // 准备文章数据
+                const postData = {
+                    title,
+                    content,
+                    authorId: AppData.currentUser.id,
+                    category,
+                    tags,
+                    status: publishImmediately ? 'published' : 'draft'
+                };
+                
+                // 检查是否是编辑现有文章
+                const currentPostId = document.getElementById('post-form').getAttribute('data-post-id');
+                
+                if (currentPostId) {
+                    // 更新现有文章
+                    const updatedPost = AppData.updatePost(currentPostId, postData);
+                    
+                    if (updatedPost) {
+                        this.hideModal();
+                        this.showPostDetail(currentPostId);
+                        this.showModal('保存成功', publishImmediately ? '文章已更新并发布。' : '文章已保存为草稿。');
+                    } else {
+                        this.showModal('保存失败', '更新文章时发生错误。');
+                    }
+                } else {
+                    // 创建新文章
+                    const newPost = AppData.addPost(postData);
+                    
+                    if (newPost) {
+                        // 重置表单
+                        document.getElementById('post-form').reset();
+                        document.getElementById('post-content-editor').innerHTML = '';
+                        
+                        this.showModal('保存成功', publishImmediately ? '文章已发布。' : '文章已保存为草稿。', [
+                            { text: '继续写作', action: () => this.hideModal() },
+                            { text: '查看文章', primary: true, action: () => {
+                                this.hideModal();
+                                this.showPostDetail(newPost.id);
+                            }}
+                        ]);
+                    } else {
+                        this.showModal('保存失败', '创建文章时发生错误。');
+                    }
+                }
+            },
+            
+            editPost(postId) {
+                const post = AppData.getPostById(postId);
+                if (!post) return;
+                
+                // 检查权限
+                if (!AppData.currentUser || (AppData.currentUser.id !== post.authorId && AppData.currentUser.role !== 'admin')) {
+                    this.showModal('权限不足', '您没有权限编辑此文章。');
+                    return;
+                }
+                
+                // 填充表单
+                document.getElementById('post-title-input').value = post.title;
+                document.getElementById('post-category-select').value = post.category;
+                document.getElementById('post-tags-input').value = post.tags.join(', ');
+                document.getElementById('post-content-editor').innerHTML = post.content;
+                document.getElementById('publish-immediately').checked = post.status === 'published';
+                
+                // 设置文章ID
+                document.getElementById('post-form').setAttribute('data-post-id', postId);
+                
+                // 显示写文章页面
+                this.showPage('write-post-page');
+                
+                // 滚动到顶部
+                window.scrollTo(0, 0);
+            },
+            
+            showDeletePostModal(postId) {
+                const post = AppData.getPostById(postId);
+                
+                this.showModal('删除文章', `确定要删除文章《${post.title}》吗？此操作不可恢复。`, [
+                    { text: '取消', action: () => this.hideModal() },
+                    { text: '删除', className: 'bg-red-500 hover:bg-red-600 text-white', id: 'confirm-delete-btn' }
+                ]);
+                
+                document.getElementById('confirm-delete-btn').addEventListener('click', () => {
+                    this.deletePost(postId);
+                });
+            },
+            
+            deletePost(postId) {
+                const success = AppData.deletePost(postId);
+                
+                if (success) {
+                    this.hideModal();
+                    
+                    // 如果当前在文章详情页，返回上一页
+                    if (document.getElementById('post-detail-page').classList.contains('block')) {
+                        this.showPage('home-page');
+                    } else if (document.getElementById('profile-page').classList.contains('block')) {
+                        // 如果在个人资料页，重新加载用户文章
+                        this.loadProfileData();
+                    }
+                    
+                    this.showModal('删除成功', '文章已删除。');
+                } else {
+                    this.showModal('删除失败', '删除文章时发生错误。');
+                }
+            },
+            
+            executeEditorCommand(command) {
+                const editor = document.getElementById('post-content-editor');
+                
+                switch (command) {
+                    case 'createLink':
+                        const url = prompt('请输入链接地址：');
+                        if (url) {
+                            document.execCommand(command, false, url);
+                        }
+                        break;
+                    case 'insertImage':
+                        const imageUrl = prompt('请输入图片地址：');
+                        if (imageUrl) {
+                            document.execCommand(command, false, imageUrl);
+                        }
+                        break;
+                    case 'insertCode':
+                        document.execCommand('insertHTML', false, '<pre><code>' + document.getSelection() + '</code></pre>');
+                        break;
+                    default:
+                        document.execCommand(command, false, null);
+                }
+                
+                editor.focus();
+            },
+            
+            initAdminPanel() {
+                // 检查用户权限
+                if (!AppData.currentUser || AppData.currentUser.role !== 'admin') {
+                    this.showModal('权限不足', '您没有权限访问管理面板。', [
+                        { text: '确定', action: () => {
+                            this.hideModal();
+                            this.showPage('home-page');
+                        }}
+                    ]);
+                    return;
+                }
+                
+                // 显示仪表盘
+                this.showAdminPage('admin-dashboard');
+            },
+            
+            loadAdminUsers() {
+                const tableBody = document.getElementById('users-table-body');
+                tableBody.innerHTML = '';
+                
+                AppData.users.forEach(user => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="flex items-center">
+                                <div class="flex-shrink-0 h-10 w-10">
+                                    <img class="h-10 w-10 rounded-full object-cover" src="${user.avatar}" alt="${user.username}">
+                                </div>
+                                <div class="ml-4">
+                                    <div class="text-sm font-medium text-gray-900">${user.username}</div>
+                                    <div class="text-sm text-gray-500">${user.email}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${user.role === 'admin' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800'}">
+                                ${user.role === 'admin' ? '管理员' : '普通用户'}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            ${this.formatDate(user.createdAt)}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${user.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                                ${user.status === 'active' ? '活跃' : '禁用'}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                            <div class="flex space-x-2">
+                                <button class="text-blue-600 hover:text-blue-900 edit-user-btn" data-user-id="${user.id}">编辑</button>
+                                <button class="text-red-600 hover:text-red-900 ${user.id === AppData.currentUser.id ? 'hidden' : ''} toggle-user-status-btn" data-user-id="${user.id}">${user.status === 'active' ? '禁用' : '启用'}</button>
+                            </div>
+                        </td>
+                    `;
+                    
+                    tableBody.appendChild(row);
+                });
+                
+                // 添加编辑用户按钮事件
+                document.querySelectorAll('.edit-user-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const userId = e.currentTarget.getAttribute('data-user-id');
+                        this.showEditUserModal(userId);
+                    });
+                });
+                
+                // 添加切换用户状态按钮事件
+                document.querySelectorAll('.toggle-user-status-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const userId = e.currentTarget.getAttribute('data-user-id');
+                        const user = AppData.getUserById(userId);
+                        const newStatus = user.status === 'active' ? 'banned' : 'active';
+                        
+                        this.showModal(
+                            user.status === 'active' ? '禁用用户' : '启用用户',
+                            `确定要${user.status === 'active' ? '禁用' : '启用'}用户 ${user.username} 吗？`,
+                            [
+                                { text: '取消', action: () => this.hideModal() },
+                                { 
+                                    text: user.status === 'active' ? '禁用' : '启用', 
+                                    className: user.status === 'active' ? 'bg-red-500 hover:bg-red-600 text-white' : 'bg-green-500 hover:bg-green-600 text-white',
+                                    action: () => {
+                                        AppData.updateUserProfile(userId, { status: newStatus });
+                                        this.hideModal();
+                                        this.loadAdminUsers();
+                                        this.showModal('操作成功', `用户 ${user.username} 已${newStatus === 'active' ? '启用' : '禁用'}。`);
+                                    }
+                                }
+                            ]
+                        );
+                    });
+                });
+            },
+            
+            showEditUserModal(userId) {
+                const user = AppData.getUserById(userId);
+                
+                this.showModal('编辑用户', `
+                    <form id="edit-user-form" class="space-y-4">
+                        <div>
+                            <label for="edit-user-username" class="block text-gray-700 mb-2">用户名</label>
+                            <input type="text" id="edit-user-username" class="input-field" value="${user.username}" required>
+                        </div>
+                        <div>
+                            <label for="edit-user-email" class="block text-gray-700 mb-2">电子邮箱</label>
+                            <input type="email" id="edit-user-email" class="input-field" value="${user.email}" required>
+                        </div>
+                        <div>
+                            <label for="edit-user-role" class="block text-gray-700 mb-2">角色</label>
+                            <select id="edit-user-role" class="input-field">
+                                <option value="user" ${user.role === 'user' ? 'selected' : ''}>普通用户</option>
+                                <option value="admin" ${user.role === 'admin' ? 'selected' : ''}>管理员</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="edit-user-bio" class="block text-gray-700 mb-2">个人简介</label>
+                            <textarea id="edit-user-bio" class="textarea-field h-24">${user.bio || ''}</textarea>
+                        </div>
+                        <div>
+                            <label for="edit-user-password" class="block text-gray-700 mb-2">修改密码（选填）</label>
+                            <input type="password" id="edit-user-password" class="input-field" placeholder="留空表示不修改密码">
+                        </div>
+                    </form>
+                `, [
+                    { text: '取消', action: () => this.hideModal() },
+                    { text: '保存', primary: true, id: 'save-user-btn' }
+                ]);
+                
+                document.getElementById('save-user-btn').addEventListener('click', () => {
+                    this.saveUserChanges(userId);
+                });
+            },
+            
+            saveUserChanges(userId) {
+                const username = document.getElementById('edit-user-username').value.trim();
+                const email = document.getElementById('edit-user-email').value.trim();
+                const role = document.getElementById('edit-user-role').value;
+                const bio = document.getElementById('edit-user-bio').value.trim();
+                const password = document.getElementById('edit-user-password').value.trim();
+                
+                // 表单验证
+                if (!username || !email) {
+                    this.showModal('保存失败', '用户名和邮箱为必填项。');
+                    return;
+                }
+                
+                // 检查用户名是否已被其他用户使用
+                const existingUser = AppData.users.find(u => u.username === username && u.id !== userId);
+                if (existingUser) {
+                    this.showModal('保存失败', '用户名已被其他用户使用。');
+                    return;
+                }
+                
+                // 检查邮箱是否已被其他用户使用
+                const existingEmail = AppData.users.find(u => u.email === email && u.id !== userId);
+                if (existingEmail) {
+                    this.showModal('保存失败', '邮箱已被其他用户使用。');
+                    return;
+                }
+                
+                // 准备更新数据
+                const updateData = {
+                    username,
+                    email,
+                    role,
+                    bio
+                };
+                
+                // 如果填写了密码，则更新密码
+                if (password) {
+                    updateData.password = btoa(password);
+                }
+                
+                // 更新用户资料
+                const updatedUser = AppData.updateUserProfile(userId, updateData);
+                
+                if (updatedUser) {
+                    this.hideModal();
+                    this.loadAdminUsers();
+                    this.showModal('保存成功', '用户资料已更新。');
+                } else {
+                    this.showModal('保存失败', '更新用户资料时发生错误。');
+                }
+            },
+            
+            loadAdminPosts() {
+                const tableBody = document.getElementById('posts-table-body');
+                tableBody.innerHTML = '';
+                
+                AppData.posts.forEach(post => {
+                    const author = AppData.getUserById(post.authorId);
+                    const categoryNames = {
+                        'tech': '科技',
+                        'life': '生活',
+                        'culture': '文化',
+                        'career': '职场'
+                    };
+                    
+                    const statusColors = {
+                        'published': 'bg-green-100 text-green-800',
+                        'draft': 'bg-gray-100 text-gray-800',
+                        'pending': 'bg-yellow-100 text-yellow-800'
+                    };
+                    
+                    const statusNames = {
+                        'published': '已发布',
+                        'draft': '草稿',
+                        'pending': '待审核'
+                    };
+                    
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm font-medium text-gray-900">${post.title}</div>
+                            <div class="text-sm text-gray-500">${post.tags.join(', ') || '无标签'}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm text-gray-900">${author.username}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
+                                ${categoryNames[post.category] || post.category}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            ${this.formatDate(post.createdAt)}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${statusColors[post.status]}">
+                                ${statusNames[post.status]}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                            <div class="flex space-x-2">
+                                <button class="text-blue-600 hover:text-blue-900 view-post-btn" data-post-id="${post.id}">查看</button>
+                                <button class="text-green-600 hover:text-green-900 edit-post-btn" data-post-id="${post.id}">编辑</button>
+                                <button class="text-red-600 hover:text-red-900 delete-post-btn" data-post-id="${post.id}">删除</button>
+                            </div>
+                        </td>
+                    `;
+                    
+                    tableBody.appendChild(row);
+                });
+                
+                // 添加查看文章按钮事件
+                document.querySelectorAll('.view-post-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const postId = e.currentTarget.getAttribute('data-post-id');
+                        this.showPostDetail(postId);
+                    });
+                });
+                
+                // 添加编辑文章按钮事件
+                document.querySelectorAll('.edit-post-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const postId = e.currentTarget.getAttribute('data-post-id');
+                        this.editPost(postId);
+                    });
+                });
+                
+                // 添加删除文章按钮事件
+                document.querySelectorAll('.delete-post-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const postId = e.currentTarget.getAttribute('data-post-id');
+                        this.showDeletePostModal(postId);
+                    });
+                });
+            },
+            
+            loadAdminComments() {
+                const commentsTableBody = document.getElementById('comments-table-body');
+                const searchInput = document.getElementById('comments-search-input');
+                const statusFilter = document.getElementById('comments-status-filter');
+                
+                const query = searchInput ? searchInput.value : '';
+                const status = statusFilter ? statusFilter.value : '';
+                
+                const filteredComments = AppData.searchComments(query, status);
+                
+                commentsTableBody.innerHTML = '';
+                
+                filteredComments.forEach(comment => {
+                    const author = AppData.getUserById(comment.userId);
+                    
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <input type="checkbox" class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded comment-checkbox" value="${comment.postId}:${comment.id}">
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="text-sm text-gray-900">${comment.content.substring(0, 100)}${comment.content.length > 100 ? '...' : ''}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm text-gray-900">${author ? author.username : '匿名用户'}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm text-gray-900">${comment.postTitle}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            ${new Date(comment.createdAt).toLocaleDateString()}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                                comment.status === 'approved' ? 'bg-green-100 text-green-800' : 
+                                comment.status === 'pending' ? 'bg-yellow-100 text-yellow-800' : 
+                                'bg-red-100 text-red-800'
+                            }">
+                                ${
+                                    comment.status === 'approved' ? '已批准' : 
+                                    comment.status === 'pending' ? '待审核' : 
+                                    '垃圾评论'
+                                }
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                            <button class="text-primary hover:text-primary-dark mr-3" data-comment-id="${comment.id}" data-post-id="${comment.postId}" onclick="AppController.showEditCommentModal('${comment.postId}', '${comment.id}')">编辑</button>
+                            <button class="text-red-600 hover:text-red-900" data-comment-id="${comment.id}" data-post-id="${comment.postId}" onclick="AppController.handleDeleteComment('${comment.postId}', '${comment.id}')">删除</button>
+                            ${comment.status === 'pending' ? `<button class="text-green-600 hover:text-green-900 ml-3" data-comment-id="${comment.id}" data-post-id="${comment.postId}" onclick="AppController.handleApproveComment('${comment.postId}', '${comment.id}')">批准</button>` : ''}
+                        </td>
+                    `;
+                    commentsTableBody.appendChild(row);
+                });
+                
+                // 更新分页信息
+                const paginationInfo = document.getElementById('comments-pagination-info');
+                if (paginationInfo) {
+                    paginationInfo.textContent = `显示 1 - ${filteredComments.length} 共 ${filteredComments.length} 条`;
+                }
+                
+                // 更新批量操作按钮状态
+                this.updateBulkCommentsButtons();
+                
+                // 添加评论复选框事件监听器
+                document.querySelectorAll('.comment-checkbox').forEach(checkbox => {
+                    checkbox.addEventListener('change', () => {
+                        this.updateBulkCommentsButtons();
+                    });
+                });
+            },
+            
+            showEditCommentModal(postId, commentId) {
+                const post = AppData.getPostById(postId);
+                if (!post) return;
+                
+                const comment = post.comments.find(c => c.id === commentId);
+                if (!comment) return;
+                
+                const content = `
+                    <form id="edit-comment-form" class="space-y-4">
+                        <div>
+                            <label for="edit-comment-content" class="block text-gray-700 mb-2">评论内容</label>
+                            <textarea id="edit-comment-content" class="textarea-field h-32">${comment.content}</textarea>
+                        </div>
+                        <div>
+                            <label for="edit-comment-status" class="block text-gray-700 mb-2">状态</label>
+                            <select id="edit-comment-status" class="input-field">
+                                <option value="approved" ${comment.status === 'approved' ? 'selected' : ''}>已批准</option>
+                                <option value="pending" ${comment.status === 'pending' ? 'selected' : ''}>待审核</option>
+                                <option value="spam" ${comment.status === 'spam' ? 'selected' : ''}>垃圾评论</option>
+                            </select>
+                        </div>
+                    </form>
+                `;
+                
+                this.showModal('编辑评论', content, [
+                    { text: '取消', action: () => this.hideModal() },
+                    { 
+                        text: '保存', 
+                        primary: true, 
+                        id: 'confirm-edit-comment-btn',
+                        action: () => this.handleEditComment(postId, commentId)
+                    }
+                ]);
+            },
+            
+            handleEditComment(postId, commentId) {
+                const content = document.getElementById('edit-comment-content').value;
+                const status = document.getElementById('edit-comment-status').value;
+                
+                AppData.updateComment(postId, commentId, { content, status });
+                
+                this.hideModal();
+                this.loadAdminComments();
+                this.showModal('成功', '评论更新成功');
+            },
+            
+            handleDeleteComment(postId, commentId) {
+                this.showModal(
+                    '确认删除', 
+                    '确定要删除这条评论吗？此操作无法恢复。',
+                    [
+                        { text: '取消', action: () => this.hideModal() },
+                        { 
+                            text: '删除', 
+                            className: 'bg-red-600 hover:bg-red-700',
+                            id: 'confirm-delete-comment-btn',
+                            action: () => {
+                                const result = AppData.deleteComment(postId, commentId);
+                                if (result) {
+                                    this.hideModal();
+                                    this.loadAdminComments();
+                                    this.showModal('成功', '评论删除成功');
+                                } else {
+                                    this.showModal('错误', '删除失败');
+                                }
+                            }
+                        }
+                    ]
+                );
+            },
+            
+            handleApproveComment(postId, commentId) {
+                AppData.updateComment(postId, commentId, { status: 'approved' });
+                this.loadAdminComments();
+                this.showModal('成功', '评论已批准');
+            },
+            
+            handleApproveAllComments() {
+                const pendingComments = [];
+                
+                AppData.posts.forEach(post => {
+                    post.comments.forEach(comment => {
+                        if (comment.status === 'pending') {
+                            pendingComments.push({ postId: post.id, commentId: comment.id });
+                        }
+                    });
+                });
+                
+                if (pendingComments.length === 0) {
+                    this.showModal('提示', '没有待审核的评论');
+                    return;
+                }
+                
+                this.showModal(
+                    '确认批准', 
+                    `确定要批准所有 ${pendingComments.length} 条待审核评论吗？`,
+                    [
+                        { text: '取消', action: () => this.hideModal() },
+                        { 
+                            text: '批准', 
+                            primary: true,
+                            id: 'confirm-approve-all-comments-btn',
+                            action: () => {
+                                AppData.bulkUpdateCommentStatus(pendingComments, 'approved');
+                                this.hideModal();
+                                this.loadAdminComments();
+                                this.showModal('成功', `成功批准 ${pendingComments.length} 条评论`);
+                            }
+                        }
+                    ]
+                );
+            },
+            
+            toggleSelectAllComments(checked) {
+                document.querySelectorAll('.comment-checkbox').forEach(checkbox => {
+                    checkbox.checked = checked;
+                });
+                this.updateBulkCommentsButtons();
+            },
+            
+            updateBulkCommentsButtons() {
+                const selectedCount = document.querySelectorAll('.comment-checkbox:checked').length;
+                const bulkDeleteBtn = document.getElementById('bulk-delete-comments-btn');
+                const bulkApproveBtn = document.getElementById('bulk-approve-comments-btn');
+                const bulkMarkSpamBtn = document.getElementById('bulk-mark-spam-btn');
+                
+                if (bulkDeleteBtn) bulkDeleteBtn.disabled = selectedCount === 0;
+                if (bulkApproveBtn) bulkApproveBtn.disabled = selectedCount === 0;
+                if (bulkMarkSpamBtn) bulkMarkSpamBtn.disabled = selectedCount === 0;
+            },
+            
+            handleBulkDeleteComments() {
+                const selectedComments = Array.from(document.querySelectorAll('.comment-checkbox:checked')).map(cb => {
+                    const [postId, commentId] = cb.value.split(':');
+                    return { postId, commentId };
+                });
+                
+                if (selectedComments.length === 0) return;
+                
+                this.showModal(
+                    '确认批量删除', 
+                    `确定要删除选中的 ${selectedComments.length} 条评论吗？此操作无法恢复。`,
+                    [
+                        { text: '取消', action: () => this.hideModal() },
+                        { 
+                            text: '删除', 
+                            className: 'bg-red-600 hover:bg-red-700',
+                            id: 'confirm-bulk-delete-comments-btn',
+                            action: () => {
+                                AppData.bulkDeleteComments(selectedComments);
+                                this.hideModal();
+                                this.loadAdminComments();
+                                this.showModal('成功', `成功删除 ${selectedComments.length} 条评论`);
+                            }
+                        }
+                    ]
+                );
+            },
+            
+            handleBulkUpdateCommentStatus(status) {
+                const selectedComments = Array.from(document.querySelectorAll('.comment-checkbox:checked')).map(cb => {
+                    const [postId, commentId] = cb.value.split(':');
+                    return { postId, commentId };
+                });
+                
+                if (selectedComments.length === 0) return;
+                
+                AppData.bulkUpdateCommentStatus(selectedComments, status);
+                
+                this.loadAdminComments();
+                this.showModal('成功', `成功将 ${selectedComments.length} 条评论设置为${status === 'approved' ? '已批准' : status === 'spam' ? '垃圾评论' : '待审核'}状态`);
+            },
+            
+            exportComments() {
+                const allComments = [];
+                
+                AppData.posts.forEach(post => {
+                    post.comments.forEach(comment => {
+                        const author = AppData.getUserById(comment.userId);
+                        allComments.push({
+                            ...comment,
+                            postTitle: post.title,
+                            authorName: author ? author.username : '匿名用户',
+                            createdAt: new Date(comment.createdAt).toISOString()
+                        });
+                    });
+                });
+                
+                const dataStr = JSON.stringify(allComments, null, 2);
+                const dataBlob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(dataBlob);
+                
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `blog-comments-${new Date().toISOString().split('T')[0]}.json`;
+                link.click();
+                
+                URL.revokeObjectURL(url);
+                this.showModal('成功', '评论数据导出成功');
+            },
+            
+            loadSystemSettings() {
+                // 更新系统统计信息
+                const stats = AppData.getSystemStats();
+                document.getElementById('stats-users').textContent = stats.totalUsers.toLocaleString();
+                document.getElementById('stats-posts').textContent = stats.totalPosts.toLocaleString();
+                document.getElementById('stats-comments').textContent = stats.totalComments.toLocaleString();
+            },
+            
+            handleSaveSettings() {
+                const siteName = document.getElementById('site-name').value;
+                const siteDescription = document.getElementById('site-description').value;
+                const siteLogo = document.getElementById('site-logo').value;
+                const siteFavicon = document.getElementById('site-favicon').value;
+                const commentsModeration = document.getElementById('comments-moderation').checked;
+                const allowAnonymousComments = document.getElementById('allow-anonymous-comments').checked;
+                const enableRichEditor = document.getElementById('enable-rich-editor').checked;
+                const postsPerPage = document.getElementById('posts-per-page').value;
+                
+                // 保存设置到localStorage
+                const settings = {
+                    siteName,
+                    siteDescription,
+                    siteLogo,
+                    siteFavicon,
+                    commentsModeration,
+                    allowAnonymousComments,
+                    enableRichEditor,
+                    postsPerPage: parseInt(postsPerPage)
+                };
+                
+                localStorage.setItem('bloghub_settings', JSON.stringify(settings));
+                
+                // 更新网站标题
+                document.title = `${siteName} - 多用户博客系统`;
+                
+                this.showModal('成功', '设置保存成功');
+            },
+            
+            handleClearCache() {
+                this.showModal(
+                    '确认清除缓存', 
+                    '确定要清除系统缓存吗？这可能会暂时影响系统性能。',
+                    [
+                        { text: '取消', action: () => this.hideModal() },
+                        { 
+                            text: '清除', 
+                            className: 'bg-red-600 hover:bg-red-700',
+                            id: 'confirm-clear-cache-btn',
+                            action: () => {
+                                // 模拟清除缓存
+                                setTimeout(() => {
+                                    this.hideModal();
+                                    this.showModal('成功', '缓存清除成功');
+                                }, 1000);
+                            }
+                        }
+                    ]
+                );
+            },
+            
+            handleBackupData() {
+                const data = {
+                    users: AppData.users,
+                    posts: AppData.posts,
+                    settings: JSON.parse(localStorage.getItem('bloghub_settings') || '{}'),
+                    exportDate: new Date().toISOString()
+                };
+                
+                const dataStr = JSON.stringify(data, null, 2);
+                const dataBlob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(dataBlob);
+                
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `blog-backup-${new Date().toISOString().split('T')[0]}.json`;
+                link.click();
+                
+                URL.revokeObjectURL(url);
+                this.showModal('成功', '数据备份成功');
+            },
+            
+            handleOptimizeDatabase() {
+                this.showModal(
+                    '确认优化数据库', 
+                    '确定要优化数据库吗？这可能需要一些时间。',
+                    [
+                        { text: '取消', action: () => this.hideModal() },
+                        { 
+                            text: '优化', 
+                            primary: true,
+                            id: 'confirm-optimize-database-btn',
+                            action: () => {
+                                // 模拟数据库优化
+                                setTimeout(() => {
+                                    this.hideModal();
+                                    this.showModal('成功', '数据库优化成功');
+                                }, 2000);
+                            }
+                        }
+                    ]
+                );
+            },
+            
+            updateDashboardStats() {
+                const stats = AppData.getSystemStats();
+                
+                // 更新仪表盘统计卡片
+                document.querySelector('#admin-dashboard .grid-cols-1.md\\:grid-cols-2.lg\\:grid-cols-4 .card:nth-child(1) .text-3xl').textContent = stats.totalUsers.toLocaleString();
+                document.querySelector('#admin-dashboard .grid-cols-1.md\\:grid-cols-2.lg\\:grid-cols-4 .card:nth-child(2) .text-3xl').textContent = stats.totalPosts.toLocaleString();
+                document.querySelector('#admin-dashboard .grid-cols-1.md\\:grid-cols-2.lg\\:grid-cols-4 .card:nth-child(3) .text-3xl').textContent = stats.totalComments.toLocaleString();
+                document.querySelector('#admin-dashboard .grid-cols-1.md\\:grid-cols-2.lg\\:grid-cols-4 .card:nth-child(4) .text-3xl').textContent = (stats.pendingComments + stats.pendingPosts).toLocaleString();
+            },
+            
+            initDashboardChart() {
+                const ctx = document.getElementById('user-growth-chart');
+                
+                if (!ctx) return;
+                
+                // 准备数据
+                const months = ['1月', '2月', '3月', '4月', '5月', '6月'];
+                const userGrowth = [120, 190, 300, 450, 600, 750];
+                
+                // 创建图表
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: months,
+                        datasets: [{
+                            label: '用户增长',
+                            data: userGrowth,
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            borderColor: 'rgba(59, 130, 246, 1)',
+                            borderWidth: 2,
+                            tension: 0.3,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        }
+                    }
+                });
+            },
+            
+            // 工具函数
+            formatDate(dateString) {
+                const date = new Date(dateString);
+                return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
+            },
+            
+            stripHTML(html) {
+                const temp = document.createElement('div');
+                temp.innerHTML = html;
+                return temp.textContent || temp.innerText || '';
+            }
+        };
+
+        // 初始化应用
+        document.addEventListener('DOMContentLoaded', () => {
+            AppController.init();
+        });
+    </script>
+
+</body></html>
